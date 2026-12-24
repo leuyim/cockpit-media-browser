@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Explorador Multimedia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="index.css">
+  <script src="../base1/cockpit.js"></script>
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" aria-label="Accesos rápidos, marcadores y filtros">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">▣</span>
+        <div>
+          <div class="brand-title">Multimedia</div>
+          <div class="brand-subtitle">Explorador v2.2</div>
+        </div>
+      </div>
+
+      <section class="sidebar-section">
+        <h2 class="section-label">Accesos rápidos</h2>
+        <nav id="bookmarks-list" class="nav-list"></nav>
+      </section>
+
+      <section class="sidebar-section">
+        <div class="section-head">
+          <h2 class="section-label">Mis Marcadores</h2>
+          <button type="button" id="btn-pin-current-side" class="mini-icon-btn" title="Guardar carpeta actual en marcadores">＋</button>
+        </div>
+        <nav id="user-bookmarks-list" class="nav-list"></nav>
+      </section>
+
+      <section class="sidebar-section">
+        <h2 class="section-label">Filtrar por tipo</h2>
+        <nav id="filter-list" class="nav-list">
+          <button type="button" class="nav-item active" data-filter="all">
+            <span class="nav-icon">◈</span><span>Todos</span><span class="nav-count" data-count="all">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="highlighted">
+            <span class="nav-icon">★</span><span>Destacados</span><span class="nav-count" data-count="highlighted">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="image">
+            <span class="nav-icon">▧</span><span>Imágenes</span><span class="nav-count" data-count="image">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="video">
+            <span class="nav-icon">▶</span><span>Videos</span><span class="nav-count" data-count="video">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="audio">
+            <span class="nav-icon">♪</span><span>Audio</span><span class="nav-count" data-count="audio">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="pdf">
+            <span class="nav-icon">▤</span><span>PDF</span><span class="nav-count" data-count="pdf">0</span>
+          </button>
+          <button type="button" class="nav-item" data-filter="text">
+            <span class="nav-icon">≡</span><span>Texto / Código</span><span class="nav-count" data-count="text">0</span>
+          </button>
+        </nav>
+      </section>
+
+      <section class="sidebar-section">
+        <button type="button" id="btn-open-trash" class="nav-item">
+          <span class="nav-icon">🗑</span><span>Papelera</span><span class="nav-count" id="trash-count">0</span>
+        </button>
+      </section>
+
+      <section class="sidebar-section sidebar-footer">
+        <label class="toggle-row">
+          <input type="checkbox" id="toggle-hidden">
+          <span>Mostrar ocultos</span>
+        </label>
+        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-full">
+          Cambiar tema
+        </button>
+      </section>
+    </aside>
+
+    <main id="drop-zone" class="main-pane">
+      <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+        <div class="drop-box">
+          <div class="drop-icon">⇧</div>
+          <div class="drop-title">Suelta archivos o carpetas aquí</div>
+          <div class="drop-sub">Se subirán a la carpeta actual</div>
+        </div>
+      </div>
+
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="nav-actions">
+            <button type="button" id="btn-up" class="btn btn-icon" title="Carpeta superior" aria-label="Carpeta superior">↑</button>
+            <button type="button" id="btn-refresh" class="btn btn-icon" title="Recargar" aria-label="Recargar">↻</button>
+          </div>
+
+          <form id="path-form" class="path-bar" autocomplete="off">
+            <div id="breadcrumbs" class="breadcrumbs" aria-label="Ruta actual"></div>
+            <input id="path-input" class="path-input hidden" type="text" spellcheck="false" aria-label="Editar ruta">
+            <button type="button" id="btn-bookmark-toggle" class="btn btn-icon btn-subtle" title="Agregar o quitar de Mis Marcadores" aria-label="Marcar carpeta">☆</button>
+            <button type="button" id="btn-edit-path" class="btn btn-icon btn-subtle" title="Editar ruta manualmente" aria-label="Editar ruta">✎</button>
+          </form>
+        </div>
+
+        <div class="topbar-row actions-row" id="file-actions-bar">
+          <button type="button" id="btn-new-folder" class="btn btn-sm">+ Carpeta</button>
+          <button type="button" id="btn-new-file" class="btn btn-sm">+ Archivo</button>
+          <button type="button" id="btn-upload-files" class="btn btn-sm btn-primary">⇧ Subir archivos</button>
+          <button type="button" id="btn-upload-folder" class="btn btn-sm">⇧ Subir carpeta</button>
+          <button type="button" id="btn-paste" class="btn btn-sm btn-accent hidden">Pegar</button>
+          <button type="button" id="btn-clear-clip" class="btn btn-sm btn-ghost hidden" title="Limpiar portapapeles">✕</button>
+          <input id="input-upload-files" type="file" multiple class="hidden">
+          <input id="input-upload-folder" type="file" webkitdirectory directory multiple class="hidden">
+        </div>
+
+        <div class="topbar-row actions-row hidden" id="trash-actions-bar">
+          <span class="pill">Papelera recuperable (~/.local/share/Trash)</span>
+          <button type="button" id="btn-trash-exit" class="btn btn-sm">← Volver al explorador</button>
+          <button type="button" id="btn-trash-empty" class="btn btn-sm btn-danger">Vaciar papelera</button>
+        </div>
+
+        <div class="topbar-row toolbar-row">
+          <form id="search-form" class="search-wrap" autocomplete="off">
+            <input id="search-input" type="search" placeholder="Filtrar carpeta o buscar recursivamente (Enter)…" aria-label="Buscar archivos">
+            <button type="button" id="btn-search-recursive" class="btn btn-sm" title="Buscar en subcarpetas">Subcarpetas</button>
+            <button type="button" id="btn-search-clear" class="btn btn-sm btn-ghost hidden" title="Limpiar búsqueda">✕</button>
+          </form>
+
+          <div class="toolbar-controls">
+            <select id="sort-select" class="select-sm" aria-label="Ordenar por">
+              <option value="name-asc">Nombre A–Z</option>
+              <option value="name-desc">Nombre Z–A</option>
+              <option value="mtime-desc">Más recientes</option>
+              <option value="mtime-asc">Más antiguos</option>
+              <option value="size-desc">Más pesados</option>
+              <option value="size-asc">Más livianos</option>
+            </select>
+
+            <div class="segmented" role="group" aria-label="Modo de vista">
+              <button type="button" id="view-grid" class="seg-btn active" data-view="grid" title="Vista cuadrícula">⊞</button>
+              <button type="button" id="view-list" class="seg-btn" data-view="list" title="Vista lista">☰</button>
+            </div>
+
+            <div class="segmented size-group" id="size-controls" role="group" aria-label="Tamaño de miniaturas">
+              <button type="button" class="seg-btn" data-size="sm" title="Miniaturas pequeñas">S</button>
+              <button type="button" class="seg-btn active" data-size="md" title="Miniaturas medianas">M</button>
+              <button type="button" class="seg-btn" data-size="lg" title="Miniaturas grandes">L</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="selection-bar" class="selection-bar hidden">
+        <strong id="sel-count">0 seleccionados</strong>
+        <button type="button" id="btn-sel-all" class="btn btn-sm">Todo</button>
+        <div id="sel-normal-actions" class="sel-group">
+          <button type="button" id="btn-sel-download" class="btn btn-sm">Descargar</button>
+          <button type="button" id="btn-sel-copy" class="btn btn-sm">Copiar</button>
+          <button type="button" id="btn-sel-cut" class="btn btn-sm">Cortar</button>
+          <button type="button" id="btn-sel-rename" class="btn btn-sm">Renombrar</button>
+          <button type="button" id="btn-sel-chmod" class="btn btn-sm">Permisos</button>
+          <div class="color-dots" role="group" aria-label="Resaltar con color">
+            <button type="button" class="color-dot dot-none" data-hl="" title="Quitar resaltado"></button>
+            <button type="button" class="color-dot dot-amber" data-hl="amber" title="Resaltar Ámbar"></button>
+            <button type="button" class="color-dot dot-blue" data-hl="blue" title="Resaltar Azul"></button>
+            <button type="button" class="color-dot dot-green" data-hl="green" title="Resaltar Verde"></button>
+            <button type="button" class="color-dot dot-orange" data-hl="orange" title="Resaltar Naranja"></button>
+            <button type="button" class="color-dot dot-purple" data-hl="purple" title="Resaltar Morado"></button>
+            <button type="button" class="color-dot dot-red" data-hl="red" title="Resaltar Rojo"></button>
+          </div>
+          <button type="button" id="btn-sel-trash" class="btn btn-sm btn-danger">Papelera</button>
+        </div>
+        <div id="sel-trash-actions" class="sel-group hidden">
+          <button type="button" id="btn-sel-restore" class="btn btn-sm btn-primary">Restaurar</button>
+          <button type="button" id="btn-sel-delete-perm" class="btn btn-sm btn-danger">Eliminar definitivo</button>
+        </div>
+        <button type="button" id="btn-sel-cancel" class="btn btn-sm btn-ghost">Cancelar</button>
+      </div>
+
+      <div id="status-bar" class="status-bar">
+        <span id="status-text">Inicializando Cockpit…</span>
+        <span id="search-badge" class="pill hidden"></span>
+      </div>
+
+      <section id="content-area" class="content-area" aria-live="polite">
+        <div id="entries-container" class="entries-grid size-md"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Upload progress panel -->
+  <div id="upload-panel" class="upload-panel hidden" role="status" aria-live="polite">
+    <div class="up-head">
+      <strong id="up-title">Subiendo archivos…</strong>
+      <button type="button" id="btn-up-cancel" class="btn btn-sm btn-ghost">Cancelar</button>
+    </div>
+    <div id="up-detail" class="up-detail"></div>
+    <div class="lb-progress-bar">
+      <div id="up-fill" class="lb-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Right-click context menu -->
+  <div id="context-menu" class="context-menu hidden" role="menu"></div>
+
+  <!-- Lightbox / Smart Editor Modal -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="lb-backdrop" data-close-lb="1"></div>
+    <div class="lb-shell">
+      <header class="lb-header">
+        <div class="lb-title-wrap">
+          <h2 id="lb-title" class="lb-title">Archivo</h2>
+          <div id="lb-meta" class="lb-meta"></div>
+        </div>
+        <div class="lb-actions">
+          <div id="lb-img-controls" class="lb-inline-controls hidden">
+            <button type="button" id="btn-zoom-out" class="btn btn-sm" title="Alejar (-)">−</button>
+            <button type="button" id="btn-zoom-fit" class="btn btn-sm" title="Ajustar (0)">Ajustar</button>
+            <button type="button" id="btn-zoom-100" class="btn btn-sm" title="Tamaño real 100%">100%</button>
+            <button type="button" id="btn-zoom-in" class="btn btn-sm" title="Acercar (+)">+</button>
+            <button type="button" id="btn-bg-cycle" class="btn btn-sm" title="Fondo de transparencia">Fondo</button>
+          </div>
+          <button type="button" id="btn-copy-path" class="btn btn-sm" title="Copiar ruta absoluta">Copiar ruta</button>
+          <a id="btn-open-tab" class="btn btn-sm" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+          <a id="btn-download" class="btn btn-sm btn-primary" download>Descargar</a>
+          <button type="button" id="btn-lb-close" class="btn btn-icon" title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+        </div>
+      </header>
+
+      <div class="lb-body">
+        <button type="button" id="btn-lb-prev" class="lb-nav lb-prev" title="Anterior (←)" aria-label="Archivo anterior">‹</button>
+        <div id="lb-stage" class="lb-stage bg-checker"></div>
+        <button type="button" id="btn-lb-next" class="lb-nav lb-next" title="Siguiente (→)" aria-label="Archivo siguiente">›</button>
+      </div>
+
+      <footer class="lb-footer">
+        <div id="lb-path" class="lb-path"></div>
+        <div id="lb-counter" class="lb-counter"></div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Text Input Modal (mkdir / touch / rename) -->
+  <div id="modal-input" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mi-title">
+    <div class="modal-backdrop" data-close-modal="modal-input"></div>
+    <form id="mi-form" class="modal-card">
+      <h3 id="mi-title" class="modal-title">Nuevo elemento</h3>
+      <p id="mi-desc" class="modal-desc"></p>
+      <input id="mi-input" type="text" class="modal-input" autocomplete="off" spellcheck="false" required>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-input">Cancelar</button>
+        <button type="submit" id="mi-submit" class="btn btn-primary">Aceptar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Chmod Modal -->
+  <div id="modal-chmod" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mc-title">
+    <div class="modal-backdrop" data-close-modal="modal-chmod"></div>
+    <form id="mc-form" class="modal-card">
+      <h3 id="mc-title" class="modal-title">Editar permisos</h3>
+      <p id="mc-desc" class="modal-desc"></p>
+      <div class="chmod-grid">
+        <div class="chmod-hdr"></div><div class="chmod-hdr">Leer (r)</div><div class="chmod-hdr">Escribir (w)</div><div class="chmod-hdr">Ejecutar (x)</div>
+        <div>Propietario</div>
+        <label><input type="checkbox" data-bit="256"></label>
+        <label><input type="checkbox" data-bit="128"></label>
+        <label><input type="checkbox" data-bit="64"></label>
+        <div>Grupo</div>
+        <label><input type="checkbox" data-bit="32"></label>
+        <label><input type="checkbox" data-bit="16"></label>
+        <label><input type="checkbox" data-bit="8"></label>
+        <div>Otros</div>
+        <label><input type="checkbox" data-bit="4"></label>
+        <label><input type="checkbox" data-bit="2"></label>
+        <label><input type="checkbox" data-bit="1"></label>
+      </div>
+      <div class="chmod-octal-row">
+        <label for="mc-octal">Modo octal:</label>
+        <input id="mc-octal" type="text" class="modal-input chmod-octal" maxlength="4" pattern="[0-7]{3,4}" value="0644" required>
+      </div>
+      <label id="mc-rec-wrap" class="toggle-row hidden">
+        <input type="checkbox" id="mc-recursive">
+        <span>Aplicar recursivamente dentro de carpetas seleccionadas</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-chmod">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Aplicar permisos</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="modal-confirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mf-title">
+    <div class="modal-backdrop" data-close-modal="modal-confirm"></div>
+    <div class="modal-card">
+      <h3 id="mf-title" class="modal-title">Confirmar</h3>
+      <p id="mf-desc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-confirm">Cancelar</button>
+        <button type="button" id="mf-confirm" class="btn btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

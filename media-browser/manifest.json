@@ -1,0 +1,33 @@
+{
+  "name": "media-browser",
+  "version": "2.2.0",
+  "requires": {
+    "cockpit": "180"
+  },
+  "tools": {
+    "index": {
+      "label": "Explorador Multimedia",
+      "path": "index.html",
+      "order": 45,
+      "keywords": [
+        {
+          "matches": [
+            "media",
+            "preview",
+            "images",
+            "gallery",
+            "imagenes",
+            "videos",
+            "audio",
+            "files",
+            "explorer",
+            "editor",
+            "trash",
+            "galeria"
+          ]
+        }
+      ]
+    }
+  },
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+}
