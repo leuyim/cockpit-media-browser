@@ -51,8 +51,13 @@ MAX_MKDIRS_BATCH = 2_000
 MAX_MKDIRS_DEPTH = 32
 MAX_ZIP_FILES = 10_000
 MAX_ZIP_RAW_BYTES = 2 * 1024 * 1024 * 1024 # 2 GiB
+MAX_DIR_ENTRIES = 20_000
+MAX_TRASH_LIST = 5_000
+MAX_SEARCH_SECONDS = 10.0
 AUDIT_MAX_BYTES = 2 * 1024 * 1024          # 2 MiB rotation threshold
 STREAM_CHUNK_BYTES = 256 * 1024            # 256 KiB
+
+KERNEL_PSEUDO_ROOTS = ("/proc", "/sys", "/dev")
 
 
 def find_media_bin(name: str) -> str:
@@ -69,12 +74,12 @@ FFMPEG_BIN = find_media_bin("ffmpeg")
 FFPROBE_BIN = find_media_bin("ffprobe")
 
 XDG_FALLBACK_BOOKMARKS = [
-    ("Imágenes", ("Pictures", "Imágenes", "Imagenes"), "image"),
-    ("Videos", ("Videos", "Vídeos"), "video"),
-    ("Música", ("Music", "Música", "Musica"), "sparkles"),
-    ("Descargas", ("Downloads", "Descargas"), "layers"),
-    ("Documentos", ("Documents", "Documentos"), "sparkles"),
-    ("Escritorio", ("Desktop", "Escritorio"), "layers"),
+    ("Pictures", ("Pictures", "Imágenes", "Imagenes", "Imagens", "Images", "Bilder", "图片"), "image", "bm_pictures"),
+    ("Videos", ("Videos", "Vídeos", "Vidéos", "视频"), "video", "bm_videos"),
+    ("Music", ("Music", "Música", "Musica", "Musique", "Musik", "音乐"), "sparkles", "bm_music"),
+    ("Downloads", ("Downloads", "Descargas", "Téléchargements", "下载"), "layers", "bm_downloads"),
+    ("Documents", ("Documents", "Documentos", "Dokumente", "文档"), "sparkles", "bm_documents"),
+    ("Desktop", ("Desktop", "Escritorio", "Área de trabalho", "Bureau", "Schreibtisch", "桌面"), "layers", "bm_desktop"),
 ]
 
 CUSTOM_BOOKMARKS_FILE = XDG_CONFIG_HOME / "cockpit-media-browser" / "bookmarks.json"
@@ -290,11 +295,24 @@ def load_custom_bookmarks() -> list[dict[str, str]]:
     return out
 
 
+def is_under_kernel_root(path: str) -> bool:
+    real = os.path.realpath(path)
+    return any(real == r or real.startswith(r + os.sep) for r in KERNEL_PSEUDO_ROOTS)
+
+
+def is_regular_file(path: str) -> bool:
+    try:
+        st = os.stat(path)
+        return stat.S_ISREG(st.st_mode)
+    except OSError:
+        return False
+
+
 def get_bookmarks() -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     seen: set[str] = set()
 
-    def add_bm(label: str, path: str, icon: str) -> None:
+    def add_bm(label: str, path: str, icon: str, i18n_key: str = "") -> None:
         try:
             if not os.path.isdir(path):
                 return
@@ -302,7 +320,10 @@ def get_bookmarks() -> list[dict[str, str]]:
             if real in seen:
                 return
             seen.add(real)
-            out.append({"label": label, "path": path, "icon": icon})
+            entry = {"label": label, "path": path, "icon": icon}
+            if i18n_key:
+                entry["i18n_key"] = i18n_key
+            out.append(entry)
         except OSError:
             return
 
@@ -311,35 +332,35 @@ def get_bookmarks() -> list[dict[str, str]]:
 
     xdg_dirs = parse_xdg_user_dirs()
     xdg_defs = [
-        ("Imágenes", "XDG_PICTURES_DIR", "image"),
-        ("Videos", "XDG_VIDEOS_DIR", "video"),
-        ("Música", "XDG_MUSIC_DIR", "sparkles"),
-        ("Descargas", "XDG_DOWNLOAD_DIR", "layers"),
-        ("Documentos", "XDG_DOCUMENTS_DIR", "sparkles"),
-        ("Escritorio", "XDG_DESKTOP_DIR", "layers"),
+        ("Pictures", "XDG_PICTURES_DIR", "image", "bm_pictures"),
+        ("Videos", "XDG_VIDEOS_DIR", "video", "bm_videos"),
+        ("Music", "XDG_MUSIC_DIR", "sparkles", "bm_music"),
+        ("Downloads", "XDG_DOWNLOAD_DIR", "layers", "bm_downloads"),
+        ("Documents", "XDG_DOCUMENTS_DIR", "sparkles", "bm_documents"),
+        ("Desktop", "XDG_DESKTOP_DIR", "layers", "bm_desktop"),
     ]
     home_real = os.path.realpath(str(HOME_DIR))
-    for label, key, icon in xdg_defs:
+    for label, key, icon, i18n_key in xdg_defs:
         p = xdg_dirs.get(key)
         if p and os.path.realpath(p) != home_real:
-            add_bm(label, p, icon)
+            add_bm(label, p, icon, i18n_key)
 
-    for label, names, icon in XDG_FALLBACK_BOOKMARKS:
+    for label, names, icon, i18n_key in XDG_FALLBACK_BOOKMARKS:
         for nm in names:
             cand = str(HOME_DIR / nm)
             if os.path.isdir(cand):
-                add_bm(label, cand, icon)
+                add_bm(label, cand, icon, i18n_key)
                 break
 
-    add_bm("Home", str(HOME_DIR), "home")
+    add_bm("Home", str(HOME_DIR), "home", "bm_home")
     return out
 
 
 def validate_entry_name(name: str) -> str | None:
     if not name or name in (".", ".."):
-        return "Nombre inválido."
-    if "/" in name or "\\" in name or "\x00" in name:
-        return "El nombre no puede contener '/', '\\' ni caracteres nulos."
+        return "Invalid name."
+    if "/" in name or "\\" in name or re.search(r"[\x00-\x1f\x7f]", name):
+        return "Name cannot contain '/', '\\' or control characters."
     return None
 
 
@@ -509,12 +530,16 @@ def cmd_list(args: argparse.Namespace) -> None:
 
     entries: list[dict[str, Any]] = []
     skipped = 0
+    truncated = False
     try:
         with os.scandir(target) as it:
             for de in it:
                 name = de.name
                 if not args.show_hidden and name.startswith("."):
                     continue
+                if len(entries) >= MAX_DIR_ENTRIES:
+                    truncated = True
+                    break
                 try:
                     is_sym = de.is_symlink()
                     is_dir = de.is_dir(follow_symlinks=True)
@@ -558,6 +583,7 @@ def cmd_list(args: argparse.Namespace) -> None:
         "bookmarks": get_bookmarks(),
         "entries": entries,
         "skipped": skipped,
+        "truncated": truncated,
         "trash_count": count_trash(),
         "capabilities": {
             "ffmpeg": bool(FFMPEG_BIN),
@@ -585,8 +611,8 @@ def parse_fps(rate_str: str | None) -> float | None:
 def run_ffprobe(file_path: str) -> dict[str, Any]:
     if not FFPROBE_BIN or not os.path.exists(FFPROBE_BIN):
         return {"ok": False, "missing_ffprobe": True, "error": "ffprobe no encontrado"}
-    if not os.path.isabs(file_path) or not os.path.isfile(file_path):
-        return {"ok": False, "error": "Ruta multimedia local inválida"}
+    if not os.path.isabs(file_path) or not is_regular_file(file_path):
+        return {"ok": False, "error": "Ruta multimedia local inválida o archivo especial"}
     cmd = [
         FFPROBE_BIN, "-v", "quiet", "-print_format", "json",
         "-protocol_whitelist", "file",
@@ -694,8 +720,8 @@ def write_json_atomic(dest: Path, data: dict[str, Any]) -> None:
 def cmd_thumb(args: argparse.Namespace) -> None:
     raw_path = os.path.expanduser(args.file)
     width = max(120, min(1024, int(args.width)))
-    if not os.path.isfile(raw_path):
-        emit({"ok": False, "error": f"Archivo no encontrado: {raw_path}"})
+    if not is_regular_file(raw_path):
+        emit({"ok": False, "error": f"Archivo regular no encontrado: {raw_path}"})
 
     ext = os.path.splitext(raw_path)[1].lower()
     kind = classify_ext(ext)
@@ -766,8 +792,8 @@ def cmd_thumb(args: argparse.Namespace) -> None:
 
 def cmd_probe(args: argparse.Namespace) -> None:
     raw_path = os.path.expanduser(args.file)
-    if not os.path.isfile(raw_path):
-        emit({"ok": False, "error": f"Archivo no encontrado: {raw_path}"})
+    if not is_regular_file(raw_path):
+        emit({"ok": False, "error": f"Archivo regular no encontrado: {raw_path}"})
     emit(run_ffprobe(raw_path))
 
 
@@ -798,10 +824,11 @@ def cmd_search(args: argparse.Namespace) -> None:
     visited_dirs = 0
     truncated = False
     max_dirs = 5000
+    deadline = time.monotonic() + MAX_SEARCH_SECONDS
 
     for root, dirs, files in os.walk(base_dir, followlinks=False):
         visited_dirs += 1
-        if visited_dirs > max_dirs:
+        if visited_dirs > max_dirs or time.monotonic() > deadline:
             truncated = True
             break
         dirs[:] = [d for d in sorted(dirs) if not should_skip_dir(os.path.join(root, d), d, show_hidden)]
@@ -851,6 +878,8 @@ def cmd_mkdir(args: argparse.Namespace) -> None:
         emit({"ok": False, "error": err})
     if not os.path.isdir(parent):
         emit({"ok": False, "error": f"El directorio base no existe: {parent}"})
+    if is_under_kernel_root(parent) or is_subpath_or_same(parent, str(TRASH_ROOT)):
+        emit({"ok": False, "error": "No se permite crear carpetas dentro de rutas protegidas o Papelera."})
     target = os.path.join(parent, name)
     if os.path.lexists(target):
         emit({"ok": False, "error": f"Ya existe un elemento llamado '{name}'."})
@@ -914,6 +943,8 @@ def cmd_touch(args: argparse.Namespace) -> None:
         emit({"ok": False, "error": err})
     if not os.path.isdir(parent):
         emit({"ok": False, "error": f"El directorio base no existe: {parent}"})
+    if is_under_kernel_root(parent) or is_subpath_or_same(parent, str(TRASH_ROOT)):
+        emit({"ok": False, "error": "No se permite crear archivos dentro de rutas protegidas o Papelera."})
     target = os.path.join(parent, name)
     if os.path.lexists(target):
         emit({"ok": False, "error": f"Ya existe un elemento llamado '{name}'."})
@@ -934,8 +965,10 @@ def cmd_rename(args: argparse.Namespace) -> None:
         emit({"ok": False, "error": err})
     if not os.path.lexists(src):
         emit({"ok": False, "error": f"No existe: {src}"})
-    if os.path.realpath(src) in PROTECTED_REALPATHS and not os.path.islink(src):
+    if (os.path.realpath(src) in PROTECTED_REALPATHS and not os.path.islink(src)) or is_under_kernel_root(src):
         emit({"ok": False, "error": "No se puede renombrar una ruta protegida del sistema."})
+    if not os.path.islink(src) and is_subpath_or_same(src, str(TRASH_ROOT)):
+        emit({"ok": False, "error": "No se puede renombrar elementos dentro de la Papelera."})
     parent = os.path.dirname(src)
     dst = os.path.join(parent, new_name)
     if src == dst:
@@ -1060,7 +1093,7 @@ def cmd_chmod(args: argparse.Namespace) -> None:
         if not os.path.lexists(p):
             errors.append(f"No existe: {p}")
             continue
-        if not os.path.islink(p) and os.path.realpath(p) in PROTECTED_REALPATHS:
+        if is_under_kernel_root(p) or (not os.path.islink(p) and os.path.realpath(p) in PROTECTED_REALPATHS):
             errors.append(f"No se permite cambiar permisos de ruta protegida: {p}")
             continue
         try:
@@ -1183,6 +1216,8 @@ def cmd_trash_list(_args: argparse.Namespace) -> None:
     try:
         with os.scandir(TRASH_INFO_DIR) as it:
             for de in it:
+                if len(items) >= MAX_TRASH_LIST:
+                    break
                 if not de.name.endswith(".trashinfo"):
                     continue
                 tname = de.name[:-10]
@@ -1398,8 +1433,11 @@ def cmd_zip_create(_args: argparse.Namespace) -> None:
 
     def unique_arcname(candidate: str) -> str:
         norm = candidate.replace("\\", "/")
-        if norm.endswith("/"):
-            base = norm.rstrip("/")
+        parts = [p for p in norm.split("/") if p and p not in (".", "..") and not re.search(r"[\x00-\x1f\x7f]", p)]
+        clean = "/".join(parts) or "item"
+        is_dir_entry = norm.endswith("/")
+        if is_dir_entry:
+            base = clean
             if base + "/" not in seen_arcnames:
                 seen_arcnames.add(base + "/")
                 return base + "/"
@@ -1409,10 +1447,10 @@ def cmd_zip_create(_args: argparse.Namespace) -> None:
             res = f"{base} ({idx})/"
             seen_arcnames.add(res)
             return res
-        if norm not in seen_arcnames:
-            seen_arcnames.add(norm)
-            return norm
-        folder, fname = os.path.split(norm)
+        if clean not in seen_arcnames:
+            seen_arcnames.add(clean)
+            return clean
+        folder, fname = os.path.split(clean)
         stem, ext = os.path.splitext(fname)
         if fname.startswith(".") and fname.count(".") == 1:
             stem, ext = fname, ""
@@ -1427,6 +1465,8 @@ def cmd_zip_create(_args: argparse.Namespace) -> None:
     try:
         with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as zf:
             for src in valid:
+                if not os.path.islink(src) and (os.path.realpath(src) in PROTECTED_REALPATHS or is_under_kernel_root(src)):
+                    raise ValueError(f"Protected path cannot be archived: {src}")
                 top_name = os.path.basename(src) or "item"
                 if os.path.isdir(src) and not os.path.islink(src):
                     dir_arc = unique_arcname(top_name + "/").rstrip("/")
@@ -1434,10 +1474,10 @@ def cmd_zip_create(_args: argparse.Namespace) -> None:
                         rel_root = os.path.relpath(root, src)
                         arc_root = dir_arc if rel_root == "." else os.path.join(dir_arc, rel_root)
                         if not dirs and not files:
-                            zf.writestr(arc_root.rstrip("/") + "/", b"")
+                            zf.writestr(unique_arcname(arc_root.rstrip("/") + "/"), b"")
                         for fname in files:
                             fp = os.path.join(root, fname)
-                            if os.path.islink(fp):
+                            if os.path.islink(fp) or not is_regular_file(fp):
                                 continue
                             try:
                                 fsize = os.lstat(fp).st_size
@@ -1448,7 +1488,7 @@ def cmd_zip_create(_args: argparse.Namespace) -> None:
                                 raw_total += fsize
                             except OSError:
                                 continue
-                elif not os.path.islink(src) and os.path.isfile(src):
+                elif not os.path.islink(src) and is_regular_file(src):
                     fsize = os.lstat(src).st_size
                     if added >= MAX_ZIP_FILES or raw_total + fsize > MAX_ZIP_RAW_BYTES:
                         raise ValueError("Límite de seguridad ZIP excedido (máx. 10,000 archivos / 2 GiB).")
@@ -1472,8 +1512,8 @@ def cmd_zip_create(_args: argparse.Namespace) -> None:
 
 def cmd_read_meta(args: argparse.Namespace) -> None:
     path = resolve_dir(args.path)
-    if not os.path.isfile(path):
-        emit({"ok": False, "error": f"Archivo no encontrado: {path}"})
+    if not is_regular_file(path):
+        emit({"ok": False, "error": f"Archivo regular no encontrado: {path}"})
     try:
         real = os.path.realpath(path)
         st = os.stat(real)
@@ -1499,8 +1539,8 @@ def cmd_read_meta(args: argparse.Namespace) -> None:
 def cmd_read_text(args: argparse.Namespace) -> None:
     path = resolve_dir(args.path)
     max_bytes = max(1024, min(MAX_TEXT_BYTES, int(args.max_bytes)))
-    if not os.path.isfile(path):
-        emit({"ok": False, "error": f"Archivo no encontrado: {path}"})
+    if not is_regular_file(path):
+        emit({"ok": False, "error": f"Archivo regular no encontrado: {path}"})
     try:
         st = os.stat(path)
         with open(path, "rb") as fh:

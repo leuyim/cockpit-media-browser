@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check shell scripts
+        run: |
+          sh -n install.sh
+          sh -n packaging/build-packages.sh
+
+      - name: Run test suite
+        run: make test
+
+      - name: Build and inspect packages
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("media-browser/manifest.json"))["version"])')
+          ./packaging/build-packages.sh "$VERSION"
+          dpkg-deb --info "dist/cockpit-media-browser_${VERSION}_all.deb"
+          dpkg-deb --contents "dist/cockpit-media-browser_${VERSION}_all.deb"
+          cat dist/SHA256SUMS

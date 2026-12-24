@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Explorador Multimedia</title>
+  <title data-i18n="app_title">Media Browser</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="index.css">
   <script src="../base1/cockpit.js"></script>
@@ -10,68 +10,77 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <aside class="sidebar" aria-label="Accesos rápidos, marcadores y filtros">
+    <aside class="sidebar" data-i18n-aria="sidebar_aria" aria-label="Quick access, bookmarks, and filters">
       <div class="sidebar-brand">
         <span class="brand-mark" aria-hidden="true">▣</span>
         <div>
-          <div class="brand-title">Multimedia</div>
-          <div class="brand-subtitle">Explorador v2.2</div>
+          <div class="brand-title" data-i18n="brand_title">Media</div>
+          <div class="brand-subtitle" data-i18n="brand_subtitle">Explorer v2.3</div>
         </div>
       </div>
 
       <section class="sidebar-section">
-        <h2 class="section-label">Accesos rápidos</h2>
+        <h2 class="section-label" data-i18n="quick_access">Quick access</h2>
         <nav id="bookmarks-list" class="nav-list"></nav>
       </section>
 
       <section class="sidebar-section">
         <div class="section-head">
-          <h2 class="section-label">Mis Marcadores</h2>
-          <button type="button" id="btn-pin-current-side" class="mini-icon-btn" title="Guardar carpeta actual en marcadores">＋</button>
+          <h2 class="section-label" data-i18n="my_bookmarks">My Bookmarks</h2>
+          <button type="button" id="btn-pin-current-side" class="mini-icon-btn" data-i18n-title="pin_current_title" title="Save current folder to bookmarks">+</button>
         </div>
         <nav id="user-bookmarks-list" class="nav-list"></nav>
       </section>
 
       <section class="sidebar-section">
-        <h2 class="section-label">Filtrar por tipo</h2>
+        <h2 class="section-label" data-i18n="filter_by_type">Filter by type</h2>
         <nav id="filter-list" class="nav-list">
           <button type="button" class="nav-item active" data-filter="all">
-            <span class="nav-icon">◈</span><span>Todos</span><span class="nav-count" data-count="all">0</span>
+            <span class="nav-icon">◈</span><span data-i18n="filter_all">All</span><span class="nav-count" data-count="all">0</span>
           </button>
           <button type="button" class="nav-item" data-filter="highlighted">
-            <span class="nav-icon">★</span><span>Destacados</span><span class="nav-count" data-count="highlighted">0</span>
+            <span class="nav-icon">★</span><span data-i18n="filter_highlighted">Starred</span><span class="nav-count" data-count="highlighted">0</span>
           </button>
           <button type="button" class="nav-item" data-filter="image">
-            <span class="nav-icon">▧</span><span>Imágenes</span><span class="nav-count" data-count="image">0</span>
+            <span class="nav-icon">▧</span><span data-i18n="filter_image">Images</span><span class="nav-count" data-count="image">0</span>
           </button>
           <button type="button" class="nav-item" data-filter="video">
-            <span class="nav-icon">▶</span><span>Videos</span><span class="nav-count" data-count="video">0</span>
+            <span class="nav-icon">▶</span><span data-i18n="filter_video">Videos</span><span class="nav-count" data-count="video">0</span>
           </button>
           <button type="button" class="nav-item" data-filter="audio">
-            <span class="nav-icon">♪</span><span>Audio</span><span class="nav-count" data-count="audio">0</span>
+            <span class="nav-icon">♪</span><span data-i18n="filter_audio">Audio</span><span class="nav-count" data-count="audio">0</span>
           </button>
           <button type="button" class="nav-item" data-filter="pdf">
-            <span class="nav-icon">▤</span><span>PDF</span><span class="nav-count" data-count="pdf">0</span>
+            <span class="nav-icon">▤</span><span data-i18n="filter_pdf">PDF</span><span class="nav-count" data-count="pdf">0</span>
           </button>
           <button type="button" class="nav-item" data-filter="text">
-            <span class="nav-icon">≡</span><span>Texto / Código</span><span class="nav-count" data-count="text">0</span>
+            <span class="nav-icon">≡</span><span data-i18n="filter_text">Text / Code</span><span class="nav-count" data-count="text">0</span>
           </button>
         </nav>
       </section>
 
       <section class="sidebar-section">
         <button type="button" id="btn-open-trash" class="nav-item">
-          <span class="nav-icon">🗑</span><span>Papelera</span><span class="nav-count" id="trash-count">0</span>
+          <span class="nav-icon" aria-hidden="true">✕</span><span data-i18n="trash">Trash</span><span class="nav-count" id="trash-count">0</span>
         </button>
       </section>
 
       <section class="sidebar-section sidebar-footer">
         <label class="toggle-row">
           <input type="checkbox" id="toggle-hidden">
-          <span>Mostrar ocultos</span>
+          <span data-i18n="show_hidden">Show hidden</span>
         </label>
-        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-full">
-          Cambiar tema
+        <select id="lang-select" class="select-sm select-full" data-i18n-aria="lang_label" aria-label="Language">
+          <option value="auto" data-i18n="lang_auto">Auto (system)</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="zh">简体中文</option>
+        </select>
+        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-full" data-i18n="toggle_theme">
+          Toggle theme
         </button>
       </section>
     </aside>
@@ -80,103 +89,103 @@
       <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
         <div class="drop-box">
           <div class="drop-icon">⇧</div>
-          <div class="drop-title">Suelta archivos o carpetas aquí</div>
-          <div class="drop-sub">Se subirán a la carpeta actual</div>
+          <div class="drop-title" data-i18n="drop_title">Drop files or folders here</div>
+          <div class="drop-sub" data-i18n="drop_sub">They will be uploaded to the current folder</div>
         </div>
       </div>
 
       <header class="topbar">
         <div class="topbar-row">
           <div class="nav-actions">
-            <button type="button" id="btn-up" class="btn btn-icon" title="Carpeta superior" aria-label="Carpeta superior">↑</button>
-            <button type="button" id="btn-refresh" class="btn btn-icon" title="Recargar" aria-label="Recargar">↻</button>
+            <button type="button" id="btn-up" class="btn btn-icon" data-i18n-title="up_title" data-i18n-aria="up_title" title="Parent folder" aria-label="Parent folder">↑</button>
+            <button type="button" id="btn-refresh" class="btn btn-icon" data-i18n-title="refresh_title" data-i18n-aria="refresh_title" title="Reload" aria-label="Reload">↻</button>
           </div>
 
           <form id="path-form" class="path-bar" autocomplete="off">
-            <div id="breadcrumbs" class="breadcrumbs" aria-label="Ruta actual"></div>
-            <input id="path-input" class="path-input hidden" type="text" spellcheck="false" aria-label="Editar ruta">
-            <button type="button" id="btn-bookmark-toggle" class="btn btn-icon btn-subtle" title="Agregar o quitar de Mis Marcadores" aria-label="Marcar carpeta">☆</button>
-            <button type="button" id="btn-edit-path" class="btn btn-icon btn-subtle" title="Editar ruta manualmente" aria-label="Editar ruta">✎</button>
+            <div id="breadcrumbs" class="breadcrumbs" data-i18n-aria="path_aria" aria-label="Current path"></div>
+            <input id="path-input" class="path-input hidden" type="text" spellcheck="false" data-i18n-aria="edit_path_aria" aria-label="Edit path">
+            <button type="button" id="btn-bookmark-toggle" class="btn btn-icon btn-subtle" data-i18n-title="bookmark_title" data-i18n-aria="bookmark_title" title="Add or remove from My Bookmarks" aria-label="Bookmark folder">☆</button>
+            <button type="button" id="btn-edit-path" class="btn btn-icon btn-subtle" data-i18n-title="edit_path_title" data-i18n-aria="edit_path_aria" title="Edit path manually" aria-label="Edit path">✎</button>
           </form>
         </div>
 
         <div class="topbar-row actions-row" id="file-actions-bar">
-          <button type="button" id="btn-new-folder" class="btn btn-sm">+ Carpeta</button>
-          <button type="button" id="btn-new-file" class="btn btn-sm">+ Archivo</button>
-          <button type="button" id="btn-upload-files" class="btn btn-sm btn-primary">⇧ Subir archivos</button>
-          <button type="button" id="btn-upload-folder" class="btn btn-sm">⇧ Subir carpeta</button>
-          <button type="button" id="btn-paste" class="btn btn-sm btn-accent hidden">Pegar</button>
-          <button type="button" id="btn-clear-clip" class="btn btn-sm btn-ghost hidden" title="Limpiar portapapeles">✕</button>
+          <button type="button" id="btn-new-folder" class="btn btn-sm" data-i18n="new_folder">+ Folder</button>
+          <button type="button" id="btn-new-file" class="btn btn-sm" data-i18n="new_file">+ File</button>
+          <button type="button" id="btn-upload-files" class="btn btn-sm btn-primary" data-i18n="upload_files">⇧ Upload files</button>
+          <button type="button" id="btn-upload-folder" class="btn btn-sm" data-i18n="upload_folder">⇧ Upload folder</button>
+          <button type="button" id="btn-paste" class="btn btn-sm btn-accent hidden" data-i18n="paste">Paste</button>
+          <button type="button" id="btn-clear-clip" class="btn btn-sm btn-ghost hidden" data-i18n-title="clear_clip_title" title="Clear clipboard">✕</button>
           <input id="input-upload-files" type="file" multiple class="hidden">
           <input id="input-upload-folder" type="file" webkitdirectory directory multiple class="hidden">
         </div>
 
         <div class="topbar-row actions-row hidden" id="trash-actions-bar">
-          <span class="pill">Papelera recuperable (~/.local/share/Trash)</span>
-          <button type="button" id="btn-trash-exit" class="btn btn-sm">← Volver al explorador</button>
-          <button type="button" id="btn-trash-empty" class="btn btn-sm btn-danger">Vaciar papelera</button>
+          <span class="pill" data-i18n="trash_pill">Recoverable Trash (~/.local/share/Trash)</span>
+          <button type="button" id="btn-trash-exit" class="btn btn-sm" data-i18n="back_to_explorer">← Back to explorer</button>
+          <button type="button" id="btn-trash-empty" class="btn btn-sm btn-danger" data-i18n="empty_trash">Empty trash</button>
         </div>
 
         <div class="topbar-row toolbar-row">
           <form id="search-form" class="search-wrap" autocomplete="off">
-            <input id="search-input" type="search" placeholder="Filtrar carpeta o buscar recursivamente (Enter)…" aria-label="Buscar archivos">
-            <button type="button" id="btn-search-recursive" class="btn btn-sm" title="Buscar en subcarpetas">Subcarpetas</button>
-            <button type="button" id="btn-search-clear" class="btn btn-sm btn-ghost hidden" title="Limpiar búsqueda">✕</button>
+            <input id="search-input" type="search" data-i18n-placeholder="search_placeholder" data-i18n-aria="search_aria" placeholder="Filter folder or search recursively (Enter)…" aria-label="Search files">
+            <button type="button" id="btn-search-recursive" class="btn btn-sm" data-i18n="subfolders" data-i18n-title="subfolders_title" title="Search in subfolders">Subfolders</button>
+            <button type="button" id="btn-search-clear" class="btn btn-sm btn-ghost hidden" data-i18n-title="clear_search_title" title="Clear search">✕</button>
           </form>
 
           <div class="toolbar-controls">
-            <select id="sort-select" class="select-sm" aria-label="Ordenar por">
-              <option value="name-asc">Nombre A–Z</option>
-              <option value="name-desc">Nombre Z–A</option>
-              <option value="mtime-desc">Más recientes</option>
-              <option value="mtime-asc">Más antiguos</option>
-              <option value="size-desc">Más pesados</option>
-              <option value="size-asc">Más livianos</option>
+            <select id="sort-select" class="select-sm" data-i18n-aria="sort_aria" aria-label="Sort by">
+              <option value="name-asc" data-i18n="sort_name_asc">Name A–Z</option>
+              <option value="name-desc" data-i18n="sort_name_desc">Name Z–A</option>
+              <option value="mtime-desc" data-i18n="sort_mtime_desc">Newest</option>
+              <option value="mtime-asc" data-i18n="sort_mtime_asc">Oldest</option>
+              <option value="size-desc" data-i18n="sort_size_desc">Largest</option>
+              <option value="size-asc" data-i18n="sort_size_asc">Smallest</option>
             </select>
 
-            <div class="segmented" role="group" aria-label="Modo de vista">
-              <button type="button" id="view-grid" class="seg-btn active" data-view="grid" title="Vista cuadrícula">⊞</button>
-              <button type="button" id="view-list" class="seg-btn" data-view="list" title="Vista lista">☰</button>
+            <div class="segmented" role="group" data-i18n-aria="view_mode_aria" aria-label="View mode">
+              <button type="button" id="view-grid" class="seg-btn active" data-view="grid" data-i18n-title="view_grid_title" title="Grid view">⊞</button>
+              <button type="button" id="view-list" class="seg-btn" data-view="list" data-i18n-title="view_list_title" title="List view">☰</button>
             </div>
 
-            <div class="segmented size-group" id="size-controls" role="group" aria-label="Tamaño de miniaturas">
-              <button type="button" class="seg-btn" data-size="sm" title="Miniaturas pequeñas">S</button>
-              <button type="button" class="seg-btn active" data-size="md" title="Miniaturas medianas">M</button>
-              <button type="button" class="seg-btn" data-size="lg" title="Miniaturas grandes">L</button>
+            <div class="segmented size-group" id="size-controls" role="group" data-i18n-aria="thumb_size_aria" aria-label="Thumbnail size">
+              <button type="button" class="seg-btn" data-size="sm" data-i18n-title="size_sm_title" title="Small thumbnails">S</button>
+              <button type="button" class="seg-btn active" data-size="md" data-i18n-title="size_md_title" title="Medium thumbnails">M</button>
+              <button type="button" class="seg-btn" data-size="lg" data-i18n-title="size_lg_title" title="Large thumbnails">L</button>
             </div>
           </div>
         </div>
       </header>
 
       <div id="selection-bar" class="selection-bar hidden">
-        <strong id="sel-count">0 seleccionados</strong>
-        <button type="button" id="btn-sel-all" class="btn btn-sm">Todo</button>
+        <strong id="sel-count">0 selected</strong>
+        <button type="button" id="btn-sel-all" class="btn btn-sm" data-i18n="sel_all">All</button>
         <div id="sel-normal-actions" class="sel-group">
-          <button type="button" id="btn-sel-download" class="btn btn-sm">Descargar</button>
-          <button type="button" id="btn-sel-copy" class="btn btn-sm">Copiar</button>
-          <button type="button" id="btn-sel-cut" class="btn btn-sm">Cortar</button>
-          <button type="button" id="btn-sel-rename" class="btn btn-sm">Renombrar</button>
-          <button type="button" id="btn-sel-chmod" class="btn btn-sm">Permisos</button>
-          <div class="color-dots" role="group" aria-label="Resaltar con color">
-            <button type="button" class="color-dot dot-none" data-hl="" title="Quitar resaltado"></button>
-            <button type="button" class="color-dot dot-amber" data-hl="amber" title="Resaltar Ámbar"></button>
-            <button type="button" class="color-dot dot-blue" data-hl="blue" title="Resaltar Azul"></button>
-            <button type="button" class="color-dot dot-green" data-hl="green" title="Resaltar Verde"></button>
-            <button type="button" class="color-dot dot-orange" data-hl="orange" title="Resaltar Naranja"></button>
-            <button type="button" class="color-dot dot-purple" data-hl="purple" title="Resaltar Morado"></button>
-            <button type="button" class="color-dot dot-red" data-hl="red" title="Resaltar Rojo"></button>
+          <button type="button" id="btn-sel-download" class="btn btn-sm" data-i18n="download">Download</button>
+          <button type="button" id="btn-sel-copy" class="btn btn-sm" data-i18n="copy">Copy</button>
+          <button type="button" id="btn-sel-cut" class="btn btn-sm" data-i18n="cut">Cut</button>
+          <button type="button" id="btn-sel-rename" class="btn btn-sm" data-i18n="rename">Rename</button>
+          <button type="button" id="btn-sel-chmod" class="btn btn-sm" data-i18n="permissions">Permissions</button>
+          <div class="color-dots" role="group" data-i18n-aria="hl_aria" aria-label="Highlight with color">
+            <button type="button" class="color-dot dot-none" data-hl="" data-i18n-title="hl_none" title="Clear color"></button>
+            <button type="button" class="color-dot dot-amber" data-hl="amber" data-i18n-title="hl_amber" title="Amber"></button>
+            <button type="button" class="color-dot dot-blue" data-hl="blue" data-i18n-title="hl_blue" title="Blue"></button>
+            <button type="button" class="color-dot dot-green" data-hl="green" data-i18n-title="hl_green" title="Green"></button>
+            <button type="button" class="color-dot dot-orange" data-hl="orange" data-i18n-title="hl_orange" title="Orange"></button>
+            <button type="button" class="color-dot dot-purple" data-hl="purple" data-i18n-title="hl_purple" title="Purple"></button>
+            <button type="button" class="color-dot dot-red" data-hl="red" data-i18n-title="hl_red" title="Red"></button>
           </div>
-          <button type="button" id="btn-sel-trash" class="btn btn-sm btn-danger">Papelera</button>
+          <button type="button" id="btn-sel-trash" class="btn btn-sm btn-danger" data-i18n="move_to_trash">Trash</button>
         </div>
         <div id="sel-trash-actions" class="sel-group hidden">
-          <button type="button" id="btn-sel-restore" class="btn btn-sm btn-primary">Restaurar</button>
-          <button type="button" id="btn-sel-delete-perm" class="btn btn-sm btn-danger">Eliminar definitivo</button>
+          <button type="button" id="btn-sel-restore" class="btn btn-sm btn-primary" data-i18n="restore">Restore</button>
+          <button type="button" id="btn-sel-delete-perm" class="btn btn-sm btn-danger" data-i18n="delete_perm">Delete permanently</button>
         </div>
-        <button type="button" id="btn-sel-cancel" class="btn btn-sm btn-ghost">Cancelar</button>
+        <button type="button" id="btn-sel-cancel" class="btn btn-sm btn-ghost" data-i18n="cancel">Cancel</button>
       </div>
 
       <div id="status-bar" class="status-bar">
-        <span id="status-text">Inicializando Cockpit…</span>
+        <span id="status-text" data-i18n="initializing">Initializing Cockpit…</span>
         <span id="search-badge" class="pill hidden"></span>
       </div>
 
@@ -189,8 +198,8 @@
   <!-- Upload progress panel -->
   <div id="upload-panel" class="upload-panel hidden" role="status" aria-live="polite">
     <div class="up-head">
-      <strong id="up-title">Subiendo archivos…</strong>
-      <button type="button" id="btn-up-cancel" class="btn btn-sm btn-ghost">Cancelar</button>
+      <strong id="up-title">Uploading files…</strong>
+      <button type="button" id="btn-up-cancel" class="btn btn-sm btn-ghost" data-i18n="cancel">Cancel</button>
     </div>
     <div id="up-detail" class="up-detail"></div>
     <div class="lb-progress-bar">
@@ -207,28 +216,28 @@
     <div class="lb-shell">
       <header class="lb-header">
         <div class="lb-title-wrap">
-          <h2 id="lb-title" class="lb-title">Archivo</h2>
+          <h2 id="lb-title" class="lb-title" data-i18n="file_label">File</h2>
           <div id="lb-meta" class="lb-meta"></div>
         </div>
         <div class="lb-actions">
           <div id="lb-img-controls" class="lb-inline-controls hidden">
-            <button type="button" id="btn-zoom-out" class="btn btn-sm" title="Alejar (-)">−</button>
-            <button type="button" id="btn-zoom-fit" class="btn btn-sm" title="Ajustar (0)">Ajustar</button>
-            <button type="button" id="btn-zoom-100" class="btn btn-sm" title="Tamaño real 100%">100%</button>
-            <button type="button" id="btn-zoom-in" class="btn btn-sm" title="Acercar (+)">+</button>
-            <button type="button" id="btn-bg-cycle" class="btn btn-sm" title="Fondo de transparencia">Fondo</button>
+            <button type="button" id="btn-zoom-out" class="btn btn-sm" data-i18n-title="zoom_out_title" title="Zoom out (-)">−</button>
+            <button type="button" id="btn-zoom-fit" class="btn btn-sm" data-i18n="zoom_fit" data-i18n-title="zoom_fit_title" title="Fit (0)">Fit</button>
+            <button type="button" id="btn-zoom-100" class="btn btn-sm" data-i18n="zoom_100" data-i18n-title="zoom_100_title" title="Actual size 100%">100%</button>
+            <button type="button" id="btn-zoom-in" class="btn btn-sm" data-i18n-title="zoom_in_title" title="Zoom in (+)">+</button>
+            <button type="button" id="btn-bg-cycle" class="btn btn-sm" data-i18n="bg_cycle" data-i18n-title="bg_cycle_title" title="Transparency background">Background</button>
           </div>
-          <button type="button" id="btn-copy-path" class="btn btn-sm" title="Copiar ruta absoluta">Copiar ruta</button>
-          <a id="btn-open-tab" class="btn btn-sm" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
-          <a id="btn-download" class="btn btn-sm btn-primary" download>Descargar</a>
-          <button type="button" id="btn-lb-close" class="btn btn-icon" title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+          <button type="button" id="btn-copy-path" class="btn btn-sm" data-i18n="copy_path" data-i18n-title="copy_path_title" title="Copy absolute path">Copy path</button>
+          <a id="btn-open-tab" class="btn btn-sm" target="_blank" rel="noopener noreferrer" data-i18n="open_tab">Open ↗</a>
+          <a id="btn-download" class="btn btn-sm btn-primary" download data-i18n="download">Download</a>
+          <button type="button" id="btn-lb-close" class="btn btn-icon" data-i18n-title="close_title" data-i18n-aria="close" title="Close (Esc)" aria-label="Close">✕</button>
         </div>
       </header>
 
       <div class="lb-body">
-        <button type="button" id="btn-lb-prev" class="lb-nav lb-prev" title="Anterior (←)" aria-label="Archivo anterior">‹</button>
+        <button type="button" id="btn-lb-prev" class="lb-nav lb-prev" data-i18n-title="prev_title" data-i18n-aria="prev_title" title="Previous (←)" aria-label="Previous file">‹</button>
         <div id="lb-stage" class="lb-stage bg-checker"></div>
-        <button type="button" id="btn-lb-next" class="lb-nav lb-next" title="Siguiente (→)" aria-label="Archivo siguiente">›</button>
+        <button type="button" id="btn-lb-next" class="lb-nav lb-next" data-i18n-title="next_title" data-i18n-aria="next_title" title="Next (→)" aria-label="Next file">›</button>
       </div>
 
       <footer class="lb-footer">
@@ -242,12 +251,12 @@
   <div id="modal-input" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mi-title">
     <div class="modal-backdrop" data-close-modal="modal-input"></div>
     <form id="mi-form" class="modal-card">
-      <h3 id="mi-title" class="modal-title">Nuevo elemento</h3>
+      <h3 id="mi-title" class="modal-title" data-i18n="modal_new_item">New item</h3>
       <p id="mi-desc" class="modal-desc"></p>
       <input id="mi-input" type="text" class="modal-input" autocomplete="off" spellcheck="false" required>
       <div class="modal-actions">
-        <button type="button" class="btn" data-close-modal="modal-input">Cancelar</button>
-        <button type="submit" id="mi-submit" class="btn btn-primary">Aceptar</button>
+        <button type="button" class="btn" data-close-modal="modal-input" data-i18n="cancel">Cancel</button>
+        <button type="submit" id="mi-submit" class="btn btn-primary" data-i18n="ok">OK</button>
       </div>
     </form>
   </div>
@@ -256,34 +265,37 @@
   <div id="modal-chmod" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mc-title">
     <div class="modal-backdrop" data-close-modal="modal-chmod"></div>
     <form id="mc-form" class="modal-card">
-      <h3 id="mc-title" class="modal-title">Editar permisos</h3>
+      <h3 id="mc-title" class="modal-title" data-i18n="modal_chmod_title">Edit permissions</h3>
       <p id="mc-desc" class="modal-desc"></p>
       <div class="chmod-grid">
-        <div class="chmod-hdr"></div><div class="chmod-hdr">Leer (r)</div><div class="chmod-hdr">Escribir (w)</div><div class="chmod-hdr">Ejecutar (x)</div>
-        <div>Propietario</div>
+        <div class="chmod-hdr"></div>
+        <div class="chmod-hdr" data-i18n="chmod_read">Read (r)</div>
+        <div class="chmod-hdr" data-i18n="chmod_write">Write (w)</div>
+        <div class="chmod-hdr" data-i18n="chmod_exec">Execute (x)</div>
+        <div data-i18n="chmod_owner">Owner</div>
         <label><input type="checkbox" data-bit="256"></label>
         <label><input type="checkbox" data-bit="128"></label>
         <label><input type="checkbox" data-bit="64"></label>
-        <div>Grupo</div>
+        <div data-i18n="chmod_group">Group</div>
         <label><input type="checkbox" data-bit="32"></label>
         <label><input type="checkbox" data-bit="16"></label>
         <label><input type="checkbox" data-bit="8"></label>
-        <div>Otros</div>
+        <div data-i18n="chmod_other">Others</div>
         <label><input type="checkbox" data-bit="4"></label>
         <label><input type="checkbox" data-bit="2"></label>
         <label><input type="checkbox" data-bit="1"></label>
       </div>
       <div class="chmod-octal-row">
-        <label for="mc-octal">Modo octal:</label>
+        <label for="mc-octal" data-i18n="chmod_octal">Octal mode:</label>
         <input id="mc-octal" type="text" class="modal-input chmod-octal" maxlength="4" pattern="[0-7]{3,4}" value="0644" required>
       </div>
       <label id="mc-rec-wrap" class="toggle-row hidden">
         <input type="checkbox" id="mc-recursive">
-        <span>Aplicar recursivamente dentro de carpetas seleccionadas</span>
+        <span data-i18n="chmod_recursive">Apply recursively inside selected folders</span>
       </label>
       <div class="modal-actions">
-        <button type="button" class="btn" data-close-modal="modal-chmod">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Aplicar permisos</button>
+        <button type="button" class="btn" data-close-modal="modal-chmod" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" data-i18n="chmod_apply">Apply permissions</button>
       </div>
     </form>
   </div>
@@ -292,11 +304,11 @@
   <div id="modal-confirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mf-title">
     <div class="modal-backdrop" data-close-modal="modal-confirm"></div>
     <div class="modal-card">
-      <h3 id="mf-title" class="modal-title">Confirmar</h3>
+      <h3 id="mf-title" class="modal-title" data-i18n="modal_confirm_title">Confirm</h3>
       <p id="mf-desc" class="modal-desc"></p>
       <div class="modal-actions">
-        <button type="button" class="btn" data-close-modal="modal-confirm">Cancelar</button>
-        <button type="button" id="mf-confirm" class="btn btn-danger">Confirmar</button>
+        <button type="button" class="btn" data-close-modal="modal-confirm" data-i18n="cancel">Cancel</button>
+        <button type="button" id="mf-confirm" class="btn btn-danger" data-i18n="confirm">Confirm</button>
       </div>
     </div>
   </div>

@@ -1,129 +1,172 @@
+<div align="center">
+
 # Cockpit Media Browser
 
-Explorador multimedia y administrador de archivos completo para **Cockpit** (`180`–`362+`), diseñado para ser **100% independiente de `cockpit-files`**, **sin dependencias externas ni CDN**, con **endurecimiento OWASP Top 10** y un **editor de texto/código inteligente de alto buffer (hasta 50 MiB en streaming)**.
+**A standalone, zero-CDN media previewer, full file manager, and 50 MiB streaming code editor for [Cockpit](https://cockpit-project.org/).**
+
+[![CI](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml/badge.svg)](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/leuyim/cockpit-media-browser?include_prereleases&sort=semver)](https://github.com/leuyim/cockpit-media-browser/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Cockpit](https://img.shields.io/badge/Cockpit-180%E2%80%93362%2B-0ea5e9.svg)](https://cockpit-project.org/)
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab.svg)](https://www.python.org/)
+[![Security](https://img.shields.io/badge/OWASP_Top_10-Hardened-22c55e.svg)](SECURITY.md)
+
+**English** · [Español (README.es.md)](README.es.md)
+
+<br>
+
+![Cockpit Media Browser demo](docs/screenshots/demo.gif)
+
+</div>
 
 ---
 
-## Características principales
+## Screenshots
 
-- **Previsualización multimedia real**
-  - **Imágenes** (`png`, `jpg`, `jpeg`, `webp`, `gif`, `bmp`, `tif`, `svg`, `avif`, `heic`): miniaturas cacheadas en servidor con `ffmpeg` (o carga directa si no hay `ffmpeg`), visor lightbox con zoom (`Ajustar`, `100%`, `+`, `-`, `Ctrl+rueda`), doble clic y fondo ajedrezado/oscuro/claro.
-  - **Videos** (`mp4`, `webm`, `mov`, `mkv`, `m4v`, `avi`, `ogv`): fotograma miniatura con duración y reproductor HTML5 `<video>` con precarga en `Blob` (hasta `60 MiB`) para avance/retroceso (*seek*) instantáneo y metadatos con `ffprobe`.
-  - **Audio** (`mp3`, `wav`, `ogg`, `opus`, `m4a`, `flac`, `aac`): reproductor `<audio>` integrado con duración, códec y frecuencia de muestreo.
-  - **PDF**: vista previa aislada en `Blob` dentro del visor.
-- **Editor de texto y código inteligente (buffer hasta 50 MiB)**
-  - Carga y guardado en **streaming por bloques de `256 KiB`** (sin congelar la pestaña ni saturar WebSockets).
-  - Resaltado de sintaxis 100% local (JSON, JS/TS, Python, PHP, HTML/XML, CSS, SQL, Bash, Markdown, YAML/TOML/INI/ENV).
-  - Numeración de líneas sincronizada, modo **`Buffer alto`** automático (`> 1 MiB` o `> 15,000` líneas), conteo de líneas `O(n)` y *debounce* adaptativo.
-  - Buscar y reemplazar (`Ctrl+F` / `Ctrl+H`), indentación `Tab`/`Shift+Tab`, auto-indentación, formateador/validador JSON y guardado atómico (`Ctrl+S`) preservando permisos.
-- **Administración completa de archivos**
-  - Crear carpetas y archivos, renombrar, **Copiar / Cortar / Pegar** (`Ctrl+C`/`X`/`V`) con resolución de colisiones `(copia)`.
-  - **Subida de archivos y carpetas** (botones + **Drag & Drop** recursivo, incluyendo carpetas vacías) vía canal binario nativo `fsreplace1` con *backpressure* adaptativo compatible con bridges antiguos y modernos.
-  - **Descarga directa** de archivos y **descarga automática en `.zip`** para carpetas o selección múltiple (con deduplicación de nombres).
-  - **Editor visual de permisos (`chmod`)**: matriz `r w x`, modo octal y opción recursiva (conservando bits especiales, bloqueando `SUID`/`SGID`).
-  - **Papelera recuperable (`~/.local/share/Trash`, FreeDesktop.org)**: restaurar, eliminar definitivamente o vaciar papelera.
-  - **Marcadores de ruta** (`☆`/`★` persistentes), carpetas XDG automáticas, búsqueda local y recursiva en subcarpetas, filtros por tipo, selección múltiple (`Ctrl`/`Shift`+clic, `Ctrl+A`) y **etiquetas/resaltado de color** (`Destacados ★`).
-  - **Modo claro / oscuro** automático según el tema de Cockpit o del sistema.
+| Dark Mode Gallery (Video + Image Thumbnails & Color Tags) | Light Mode & Multi-Selection Batch Bar |
+| :---: | :---: |
+| ![Dark gallery](docs/screenshots/gallery-dark.png) | ![Light gallery](docs/screenshots/gallery-light.png) |
+| **Lightbox Media Viewer (Zoom & Transparency Backgrounds)** | **Smart Code Editor (50 MiB Buffer, Highlighting & Find/Replace)** |
+| ![Lightbox preview](docs/screenshots/lightbox-media.png) | ![Smart editor](docs/screenshots/smart-editor.png) |
 
 ---
 
-## Compatibilidad
+## Why Cockpit Media Browser?
 
-- **Cockpit**: `180` hasta `362+` (RHEL 8/9, Rocky/AlmaLinux, Debian 11+, Ubuntu 20.04/22.04/24.04+, Fedora, openSUSE, Arch, Alpine).
-- **Dependencias**:
-  - **Requeridas**: `cockpit`, `python3 >= 3.8` (solo biblioteca estándar).
-  - **Opcionales**: `ffmpeg` y `ffprobe` (para miniaturas de video/imágenes pesadas y metadatos multimedia). Si no están instalados, el explorador sigue funcionando y muestra imágenes directamente en el navegador.
+Cockpit's official `cockpit-files` explorer is great for basic text files, but lacks **image/video thumbnail grids, zoomable lightbox previews, seekable video playback, and audio previews**.
+
+**Cockpit Media Browser** solves that in a single **zero-dependency, zero-CDN plugin** that does **not** depend on `cockpit-files`, requires **no Node.js runtime**, and survives `apt`/`dnf` upgrades when installed per-user.
+
+### Highlights
+
+- **Real media previews**
+  - **Images** (`png`, `jpg`, `jpeg`, `webp`, `gif`, `bmp`, `tif`, `svg`, `avif`, `heic`): cached server-side `ffmpeg` thumbnails (or direct browser fallback when `ffmpeg` is absent), lightbox with zoom (`Fit`, `100%`, `+`, `-`, `Ctrl+wheel`) and checkerboard/dark/light backgrounds.
+  - **Videos** (`mp4`, `webm`, `mov`, `mkv`, `m4v`, `avi`, `ogv`): extracted video frame thumbnails with duration badges, HTML5 `<video>` player with `Blob` preload (up to `60 MiB`) for instant seeking, and `ffprobe` metadata.
+  - **Audio** (`mp3`, `wav`, `ogg`, `opus`, `m4a`, `flac`, `aac`): embedded `<audio>` player with codec, duration, and sample-rate info.
+  - **PDF**: isolated `Blob` preview inside the modal viewer.
+- **Smart Text & Code Editor (up to 50 MiB streaming buffer)**
+  - `256 KiB` chunked streaming read/write (no frozen tabs or WebSocket limits).
+  - Local syntax highlighting (JSON, JS/TS, Python, PHP, HTML/XML, CSS, SQL, Bash, Markdown, YAML/TOML/INI/ENV).
+  - Line numbers, automatic **High buffer** mode (`> 1 MiB` or `> 15,000` lines), `O(n)` line counting, adaptive debounce, Find & Replace (`Ctrl+F` / `Ctrl+H`), `Tab`/`Shift+Tab` indentation, JSON formatter/validator, and atomic `Ctrl+S` save preserving permissions.
+- **Full file management**
+  - Create folders/files, rename, **Copy / Cut / Paste** (`Ctrl+C`/`X`/`V`) with `(copy)` collision handling.
+  - **Uploads** (files, folders, and recursive **Drag & Drop** including empty folders) over Cockpit's native binary `fsreplace1` channel with adaptive backpressure (compatible with legacy & modern bridges).
+  - **Direct download** for single files and automatic **`.zip` archiving** (with filename deduplication) for folders or multi-selection.
+  - **Visual `chmod` editor**: `r w x` matrix, octal input, recursive option, special-bit preservation, and `SUID`/`SGID` blocking.
+  - **Recoverable Trash** (`~/.local/share/Trash`, FreeDesktop.org): restore, permanently delete, or empty trash.
+  - **Path bookmarks**, **color highlights / Starred filter**, local & recursive subfolder search, grid/list views, S/M/L thumbnail sizes, and automatic dark/light theme.
+- **6 built-in languages** (live switcher + auto-detection from Cockpit/browser)
+  - 🇺🇸 **English** (`en`) · 🇪🇸 **Español** (`es`) · 🇧🇷 **Português** (`pt`) · 🇫🇷 **Français** (`fr`) · 🇩🇪 **Deutsch** (`de`) · 🇨🇳 **简体中文** (`zh`)
 
 ---
 
-## Instalación
+## Quick Install
 
-### Opción 1: Por usuario (recomendada — sin `sudo`)
+### One-Liner (User Space — No `sudo` Required)
+
+```sh
+curl -fsSL https://github.com/leuyim/cockpit-media-browser/archive/refs/heads/main.tar.gz | tar -xz && ./cockpit-media-browser-main/install.sh --user && rm -rf cockpit-media-browser-main
+```
+
+Or with `wget`:
+
+```sh
+wget -qO- https://github.com/leuyim/cockpit-media-browser/archive/refs/heads/main.tar.gz | tar -xz && ./cockpit-media-browser-main/install.sh --user && rm -rf cockpit-media-browser-main
+```
+
+### Packages (`.deb` / `.rpm` / `.tar.gz`)
+
+Download the latest release from [GitHub Releases](https://github.com/leuyim/cockpit-media-browser/releases):
+
+```sh
+# Debian / Ubuntu
+sudo apt install ./cockpit-media-browser_*_all.deb
+
+# RHEL / Fedora / Rocky / AlmaLinux
+sudo dnf install ./cockpit-media-browser-*.noarch.rpm
+```
+
+### From Source
 
 ```sh
 git clone https://github.com/leuyim/cockpit-media-browser.git
 cd cockpit-media-browser
-./install.sh --user
+./install.sh --user          # or: sudo ./install.sh --system
 ```
 
-Instala en `${XDG_DATA_HOME:-$HOME/.local/share}/cockpit/media-browser`. No modifica paquetes del sistema y sobrevive a actualizaciones de `apt`/`dnf`.
+Then reload Cockpit in your browser with **`Ctrl+Shift+R`** and open **Media Browser** in the sidebar.
 
-### Opción 2: Global para todos los usuarios
-
-```sh
-sudo ./install.sh --system
-```
-
-Instala en `/usr/share/cockpit/media-browser`.
-
-### Desinstalación
+### Uninstall
 
 ```sh
 ./install.sh --uninstall --user
-# o global:
+# or:
 sudo ./install.sh --uninstall --system
 ```
 
-Después de instalar o actualizar, recarga Cockpit en tu navegador con `Ctrl+Shift+R`. Aparecerá como **Explorador Multimedia** en el menú lateral.
+---
+
+## Compatibility & Requirements
+
+- **Cockpit**: `180` through `362+` (RHEL 8/9, Rocky/AlmaLinux, Debian 11+, Ubuntu 20.04/22.04/24.04+, Fedora, openSUSE, Arch, Alpine).
+- **Required**: `cockpit`, `python3 >= 3.8` (standard library only).
+- **Optional**: `ffmpeg` & `ffprobe` (for video/heavy-image thumbnails and media metadata). Without `ffmpeg`, the plugin gracefully displays images directly in the browser.
 
 ---
 
-## Marcadores personalizados opcionales
+## Custom Bookmarks
 
-Además de detectar automáticamente las carpetas XDG del usuario (`Imágenes`, `Videos`, `Música`, `Descargas`, `Documentos`, `Escritorio`, `Home`), puedes definir marcadores preconfigurados en:
-
-`~/.config/cockpit-media-browser/bookmarks.json`
+Standard XDG folders (`Pictures`, `Videos`, `Music`, `Downloads`, `Documents`, `Desktop`, `Home`) are detected automatically. You can also define custom quick-access folders in `~/.config/cockpit-media-browser/bookmarks.json`:
 
 ```json
 [
-  { "label": "Proyectos", "path": "/srv/proyectos", "icon": "layers" },
-  { "label": "Respaldos", "path": "/mnt/backups", "icon": "home" }
+  { "label": "Projects", "path": "/srv/projects", "icon": "layers" },
+  { "label": "Backups", "path": "/mnt/backups", "icon": "home" }
 ]
 ```
 
-También puedes fijar o quitar carpetas directamente desde la interfaz con el botón `☆` / `★` en la barra de ruta.
+And pin/unpin any folder directly in the UI with the `☆` / `★` button in the path bar.
 
 ---
 
-## Atajos de teclado
+## Keyboard Shortcuts
 
-| Contexto | Atajo | Acción |
+| Context | Shortcut | Action |
 | :--- | :--- | :--- |
-| Explorador | `Ctrl+A` | Seleccionar todos los elementos visibles |
-| Explorador | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copiar / Cortar / Pegar |
-| Explorador | `Delete` | Mover selección a la Papelera |
-| Explorador | `Esc` | Limpiar selección / cerrar menú o modal |
-| Visor multimedia | `←` / `→` | Archivo anterior / siguiente |
-| Visor multimedia | `Espacio` | Reproducir / pausar video o audio |
-| Visor imagen | `+` / `-` / `0` | Acercar / alejar / ajustar |
-| Editor | `Ctrl+S` | Guardar archivo (atómico) |
-| Editor | `Ctrl+F` / `Ctrl+H` | Buscar / Buscar y reemplazar |
-| Editor | `Tab` / `Shift+Tab` | Indentar / desindentar 2 espacios |
+| Explorer | `Ctrl+A` | Select all visible items |
+| Explorer | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / Cut / Paste |
+| Explorer | `Delete` | Move selection to Trash |
+| Explorer | `Esc` | Clear selection / close menu or modal |
+| Lightbox | `←` / `→` | Previous / next item |
+| Lightbox | `Space` | Play / pause video or audio |
+| Image viewer | `+` / `-` / `0` | Zoom in / out / fit |
+| Smart Editor | `Ctrl+S` | Atomic save |
+| Smart Editor | `Ctrl+F` / `Ctrl+H` | Find / Find & replace |
+| Smart Editor | `Tab` / `Shift+Tab` | Indent / outdent 2 spaces |
 
 ---
 
-## Seguridad (OWASP Top 10)
+## Security (OWASP Top 10 Hardened)
 
-- **CSP estricta** en `manifest.json` sin `'unsafe-inline'`, con `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` y `frame-ancestors 'self'`.
-- **Cero XSS same-origin**: los archivos web activos (`.html`, `.htm`, `.xhtml`, `.svg`, `.xml`, `.js`, `.mjs`) se fuerzan a `text/plain; charset=utf-8` al abrirse *inline*; los `PDF` se renderizan desde `Blob` aislado.
-- **Control de acceso**: bloqueo de `SUID`/`SGID` en `chmod`, protección de rutas críticas del sistema y `$HOME`, y validación estricta de `Path=` al restaurar desde Papelera.
-- **Anti-SSRF**: `-protocol_whitelist file` en `ffmpeg` y `ffprobe`.
-- **Límites DoS**: topes en buffer del editor (`50 MiB`), JSON por `stdin` (`4 MiB`), profundidad de carpetas (`32`) y compresión ZIP (`10,000` archivos / `2 GiB`).
-- **Privacidad y auditoría**: directorios de caché, ZIPs y Papelera con permisos `0700`; archivos generados y `audit.log` (`${XDG_CACHE_HOME:-~/.cache}/cockpit-media-browser/audit.log`, rotación a `2 MiB`) con permisos `0600`.
-- **Sin `shell=True`** y con separador `--` en argumentos CLI para manejar nombres con guiones, espacios y acentos.
+See [SECURITY.md](SECURITY.md) for the full 5-cycle OWASP Top 10 matrix and vulnerability reporting instructions.
+
+- Strict CSP (`script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`) with **no `'unsafe-inline'`** and **zero `innerHTML` markup assignments in `app.js`**.
+- Same-origin XSS prevention: active web files (`.html`, `.htm`, `.xhtml`, `.svg`, `.xml`, `.js`, `.mjs`) downgrade to `text/plain; charset=utf-8` on inline open; PDFs render in isolated `Blob` URLs.
+- Anti-SSRF via `-protocol_whitelist file` on `ffmpeg` and `ffprobe`, plus regular-file (`S_ISREG`) checks blocking FIFOs, sockets, and device nodes.
+- Private `0700` cache/ZIP/Trash directories, `0600` artifacts, and structured JSON audit log (`audit.log`, rotated at `2 MiB`).
+- No `SUID`/`SGID` in `chmod`, critical/kernel path guards (`/proc`, `/sys`, `/dev`, `$HOME`, `Trash`), anti-Zip-Slip `arcname` sanitization, and DoS caps on every batch operation.
 
 ---
 
-## Pruebas
+## Development & Tests
 
 ```sh
-make test
+make test              # Manifest, CSP, 6-lang i18n, zero-innerHTML, 12 MiB buffer & OWASP suite
+make packages          # Build .tar.gz, .deb, .rpm (if rpmbuild installed), and SHA256SUMS
 ```
-
-Ejecuta `tests/test_suite.py` (sintaxis Python/JS, validación CSP, cero URLs externas, portabilidad XDG en un `HOME` aislado, buffer streaming de `12 MiB` y pruebas de seguridad OWASP).
 
 ---
 
-## Licencia
+## License
 
-Distribuido bajo licencia [MIT](LICENSE).
+Released under the [MIT License](LICENSE).

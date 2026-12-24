@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install rpmbuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
+      - name: Run test suite
+        run: make test
+
+      - name: Build release artifacts (.tar.gz, .deb, .rpm, SHA256SUMS)
+        id: build
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=$(python3 -c 'import json; print(json.load(open("media-browser/manifest.json"))["version"])')
+          fi
+          ./packaging/build-packages.sh "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -lh dist/
+          cat dist/SHA256SUMS
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.build.outputs.version }}
+          name: v${{ steps.build.outputs.version }}
+          generate_release_notes: true
+          files: |
+            dist/cockpit-media-browser-*.tar.gz
+            dist/cockpit-media-browser_*.deb
+            dist/cockpit-media-browser-*.rpm
+            dist/SHA256SUMS

@@ -1,12 +1,12 @@
 {
   "name": "media-browser",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "requires": {
     "cockpit": "180"
   },
   "tools": {
     "index": {
-      "label": "Explorador Multimedia",
+      "label": "Media Browser",
       "path": "index.html",
       "order": 45,
       "keywords": [
@@ -23,7 +23,9 @@
             "explorer",
             "editor",
             "trash",
-            "galeria"
+            "galeria",
+            "dateien",
+            "fichiers"
           ]
         }
       ]

@@ -4,5 +4,6 @@ __pycache__/
 .DS_Store
 *.tmp
 *.log
+dist/
 .vscode/
 .idea/

@@ -349,6 +349,7 @@ html, body {
   font: inherit;
   font-size: 12.5px;
 }
+.select-full { width: 100%; }
 
 .segmented {
   display: inline-flex;

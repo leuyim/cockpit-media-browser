@@ -1,4 +1,5 @@
-/* Local zero-CDN Smart Text & Code Editor for Cockpit media-browser v2.0 */
+/* Local zero-CDN Smart Text & Code Editor for Cockpit Media Browser v2.3 */
+import { t } from "./i18n.js";
 
 const HIGHLIGHT_AUTO_MAX_BYTES = 250 * 1024;
 const HIGHLIGHT_HARD_MAX_BYTES = 512 * 1024;
@@ -233,15 +234,15 @@ export class SmartEditor {
     const tb = document.createElement("div");
     tb.className = "se-toolbar";
 
-    this.btnSave = this._makeBtn("Guardar (Ctrl+S)", "btn btn-sm btn-primary", () => this.save());
+    this.btnSave = this._makeBtn(t("ed_save"), "btn btn-sm btn-primary", () => this.save());
     this.btnSave.disabled = !this.writable || this.truncated;
-    this.btnFind = this._makeBtn("Buscar", "btn btn-sm", () => this.openSearch(false));
-    this.btnReplace = this._makeBtn("Reemplazar", "btn btn-sm", () => this.openSearch(true));
-    this.btnReload = this._makeBtn("Recargar", "btn btn-sm", () => this.reload());
+    this.btnFind = this._makeBtn(t("ed_find"), "btn btn-sm", () => this.openSearch(false));
+    this.btnReplace = this._makeBtn(t("ed_replace"), "btn btn-sm", () => this.openSearch(true));
+    this.btnReload = this._makeBtn(t("ed_reload"), "btn btn-sm", () => this.reload());
 
-    this.btnHighlight = this._makeBtn("Resaltado", `btn btn-sm${this.highlightEnabled ? " active" : ""}`, () => {
+    this.btnHighlight = this._makeBtn(t("ed_highlight"), `btn btn-sm${this.highlightEnabled ? " active" : ""}`, () => {
       if (!this.highlightEnabled && this.textarea.value.length > HIGHLIGHT_HARD_MAX_BYTES) {
-        this.onToast("Resaltado desactivado en archivos > 512 KB para mantener fluidez.");
+        this.onToast(t("ed_hl_disabled"));
         return;
       }
       this.highlightEnabled = !this.highlightEnabled;
@@ -249,7 +250,7 @@ export class SmartEditor {
       this._applyWrapAndHighlight();
     });
 
-    this.btnWrap = this._makeBtn("Ajustar líneas", "btn btn-sm", () => {
+    this.btnWrap = this._makeBtn(t("ed_wrap"), "btn btn-sm", () => {
       this.wordWrap = !this.wordWrap;
       this.btnWrap.classList.toggle("active", this.wordWrap);
       this._applyWrapAndHighlight();
@@ -258,18 +259,18 @@ export class SmartEditor {
     tb.append(this.btnSave, this.btnFind, this.btnReplace, this.btnReload, this.btnHighlight, this.btnWrap);
 
     if (this.lang === "json") {
-      this.btnFormatJson = this._makeBtn("Formatear JSON", "btn btn-sm", () => this.formatJson());
+      this.btnFormatJson = this._makeBtn(t("ed_format_json"), "btn btn-sm", () => this.formatJson());
       tb.append(this.btnFormatJson);
     }
 
     this.noticeEl = document.createElement("span");
     this.noticeEl.className = "se-notice";
     if (this.binaryWarning) {
-      this.noticeEl.textContent = "Advertencia: archivo posiblemente binario.";
+      this.noticeEl.textContent = t("ed_warn_binary");
     } else if (this.truncated) {
-      this.noticeEl.textContent = "Vista truncada (>2 MB): guardado deshabilitado.";
+      this.noticeEl.textContent = t("ed_warn_truncated");
     } else if (!this.writable) {
-      this.noticeEl.textContent = "Solo lectura";
+      this.noticeEl.textContent = t("ed_readonly");
     }
     tb.appendChild(this.noticeEl);
 
@@ -280,7 +281,7 @@ export class SmartEditor {
     this.findInput = document.createElement("input");
     this.findInput.type = "search";
     this.findInput.className = "se-input";
-    this.findInput.placeholder = "Buscar…";
+    this.findInput.placeholder = t("ed_find_ph");
     this.findInput.addEventListener("input", () => this._scheduleFind());
     this.findInput.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter") {
@@ -310,10 +311,10 @@ export class SmartEditor {
     this.replaceInput = document.createElement("input");
     this.replaceInput.type = "text";
     this.replaceInput.className = "se-input";
-    this.replaceInput.placeholder = "Reemplazar con…";
+    this.replaceInput.placeholder = t("ed_replace_ph");
 
-    const btnRep = this._makeBtn("Reemplazar", "btn btn-sm", () => this._replaceCurrent());
-    const btnRepAll = this._makeBtn("Todo", "btn btn-sm", () => this._replaceAll());
+    this.btnRep = this._makeBtn(t("ed_replace"), "btn btn-sm", () => this._replaceCurrent());
+    this.btnRepAll = this._makeBtn(t("ed_replace_all"), "btn btn-sm", () => this._replaceAll());
     const btnCloseFind = this._makeBtn("✕", "btn btn-sm btn-ghost", () => {
       this.findBar.classList.add("hidden");
       this.textarea.focus();
@@ -321,7 +322,7 @@ export class SmartEditor {
 
     this.findBar.append(
       this.findInput, this.caseLabel, this.findCount, btnPrev, btnNext,
-      this.replaceInput, btnRep, btnRepAll, btnCloseFind
+      this.replaceInput, this.btnRep, this.btnRepAll, btnCloseFind
     );
 
     // Editor workspace
@@ -542,10 +543,11 @@ export class SmartEditor {
     const prevNl = val.lastIndexOf("\n", pos - 1);
     const col = pos - (prevNl + 1) + 1;
     const totalLines = countLinesUpTo(val);
-    const dirtyLabel = this.dirty ? "● Sin guardar" : "Guardado";
-    const bufTag = this.highBufferMode ? " · Buffer alto" : "";
-    this.statusLeft.textContent = `Ln ${ln}, Col ${col} · ${totalLines} línea(s) · ${LANG_LABEL[this.lang] || "Texto"}${bufTag}`;
-    this.statusRight.textContent = `${dirtyLabel} · ${val.length} chars`;
+    const dirtyLabel = this.dirty ? t("ed_unsaved") : t("ed_saved");
+    const bufTag = this.highBufferMode ? t("ed_buf_high") : "";
+    const langLabel = this.lang === "plain" ? t("ed_lang_plain") : (LANG_LABEL[this.lang] || t("ed_lang_plain"));
+    this.statusLeft.textContent = t("ed_status_left", { ln, col, lines: totalLines, lang: langLabel, buf: bufTag });
+    this.statusRight.textContent = t("ed_status_right", { state: dirtyLabel, chars: val.length });
     this.statusRight.classList.toggle("is-dirty", this.dirty);
   }
 
@@ -647,8 +649,8 @@ export class SmartEditor {
       this._selectMatch(0);
     } else {
       this.findCount.textContent = this.findTruncated
-        ? `${FIND_MAX_MATCHES}+ coinc.`
-        : `${this.matches.length} coinc.`;
+        ? `${FIND_MAX_MATCHES}+`
+        : t("ed_matches", { n: this.matches.length });
     }
   }
 
@@ -715,9 +717,9 @@ export class SmartEditor {
       this._setDirty(this.textarea.value !== this.savedContent);
       this._updateAll();
       this._runFind(false);
-      this.onToast(`${count} reemplazo(s) realizado(s).`);
+      this.onToast(t("ed_replaced_n", { n: count }));
     } else {
-      this.onToast("Sin coincidencias para reemplazar.");
+      this.onToast(t("ed_no_matches"));
     }
   }
 
@@ -728,9 +730,9 @@ export class SmartEditor {
       this.textarea.value = JSON.stringify(parsed, null, 2) + "\n";
       this._setDirty(this.textarea.value !== this.savedContent);
       this._updateAll();
-      this.onToast("JSON formateado correctamente.");
+      this.onToast(t("ed_json_ok"));
     } catch (err) {
-      this.onToast(`JSON inválido: ${err.message}`);
+      this.onToast(t("ed_json_err", { err: err.message }));
     }
   }
 
@@ -738,7 +740,7 @@ export class SmartEditor {
     if (this.saving || this.truncated || !this.writable) return;
     this.saving = true;
     this.btnSave.disabled = true;
-    this.btnSave.textContent = "Guardando…";
+    this.btnSave.textContent = t("ed_saving");
     try {
       const content = this.textarea.value;
       const res = await this.onSave(content);
@@ -747,16 +749,16 @@ export class SmartEditor {
         this.size = res.size ?? content.length;
         this._setDirty(false);
         this._updateCursorStatus();
-        this.onToast("Archivo guardado.");
+        this.onToast(t("ed_file_saved"));
       } else {
-        this.onToast((res && res.error) || "No se pudo guardar el archivo.");
+        this.onToast((res && res.error) || t("ed_file_save_err"));
       }
     } catch (err) {
-      this.onToast(`Error al guardar: ${err.message || err}`);
+      this.onToast(`${t("ed_file_save_err")} ${err.message || err}`);
     } finally {
       this.saving = false;
       this.btnSave.disabled = !this.writable || this.truncated;
-      this.btnSave.textContent = "Guardar (Ctrl+S)";
+      this.btnSave.textContent = t("ed_save");
     }
   }
 
@@ -769,16 +771,34 @@ export class SmartEditor {
         this.size = res.size ?? this.savedContent.length;
         this._setDirty(false);
         this._updateAll();
-        this.onToast("Archivo recargado.");
+        this.onToast(t("ed_reloaded"));
       } else if (res && res.error) {
         this.onToast(res.error);
       }
     };
     if (this.dirty) {
-      this.confirmDiscard("Hay cambios sin guardar. ¿Descartarlos y recargar?", doReload);
+      this.confirmDiscard(t("modal_unsaved_reload"), doReload);
       return;
     }
     await doReload();
+  }
+
+  refreshLanguage() {
+    this.btnSave.textContent = this.saving ? t("ed_saving") : t("ed_save");
+    this.btnFind.textContent = t("ed_find");
+    this.btnReplace.textContent = t("ed_replace");
+    this.btnReload.textContent = t("ed_reload");
+    this.btnHighlight.textContent = t("ed_highlight");
+    this.btnWrap.textContent = t("ed_wrap");
+    if (this.btnFormatJson) this.btnFormatJson.textContent = t("ed_format_json");
+    this.findInput.placeholder = t("ed_find_ph");
+    this.replaceInput.placeholder = t("ed_replace_ph");
+    if (this.btnRep) this.btnRep.textContent = t("ed_replace");
+    if (this.btnRepAll) this.btnRepAll.textContent = t("ed_replace_all");
+    if (this.binaryWarning) this.noticeEl.textContent = t("ed_warn_binary");
+    else if (this.truncated) this.noticeEl.textContent = t("ed_warn_truncated");
+    else if (!this.writable) this.noticeEl.textContent = t("ed_readonly");
+    this._updateCursorStatus();
   }
 
   destroy() {

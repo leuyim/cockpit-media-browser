@@ -1,4 +1,6 @@
-.PHONY: install install-system uninstall uninstall-system test
+.PHONY: install install-system uninstall uninstall-system test packages
+
+VERSION ?= 2.3.0
 
 install:
 	./install.sh --user
@@ -14,3 +16,6 @@ uninstall-system:
 
 test:
 	python3 tests/test_suite.py
+
+packages:
+	./packaging/build-packages.sh "$(VERSION)"

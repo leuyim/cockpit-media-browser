@@ -1,5 +1,6 @@
-/* Cockpit user plugin: Explorador Multimedia v2.0 (full file manager + Trash + Smart Editor) */
+/* Cockpit user plugin: Media Browser v2.3 (6-language i18n + Trash + Smart Editor + OWASP Top 10) */
 import { SmartEditor } from "./editor.js";
+import { t, setLanguage, getLocale, applyI18nToDom } from "./i18n.js";
 
 const PREF_KEY = "cockpit_media_browser_prefs_v1";
 const USER_BOOKMARKS_KEY = "cockpit_media_browser_bookmarks_v2";
@@ -12,6 +13,7 @@ const EDITOR_MAX_BYTES = 50 * 1024 * 1024;
 const STDIN_STREAM_CHUNK_CHARS = 256 * 1024;
 const MAX_THUMB_CONCURRENCY = 4;
 const UPLOAD_CHUNK_SIZE = 256 * 1024;
+const MAX_UPLOAD_FILES = 2000;
 
 const VALID_HL_COLORS = new Set(["amber", "blue", "green", "orange", "purple", "red"]);
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -29,13 +31,13 @@ const ACTIVE_WEB_EXTS = new Set([".html", ".htm", ".xhtml", ".svg", ".xml", ".js
 const PREVIEWABLE_KINDS = new Set(["image", "video", "audio", "pdf", "text"]);
 const BG_CYCLE = ["bg-checker", "bg-dark", "bg-light"];
 const HL_COLORS = [
-  { id: "", title: "Quitar color", cls: "dot-none" },
-  { id: "amber", title: "Ámbar", cls: "dot-amber" },
-  { id: "blue", title: "Azul", cls: "dot-blue" },
-  { id: "green", title: "Verde", cls: "dot-green" },
-  { id: "orange", title: "Naranja", cls: "dot-orange" },
-  { id: "purple", title: "Morado", cls: "dot-purple" },
-  { id: "red", title: "Rojo", cls: "dot-red" },
+  { id: "", titleKey: "hl_none", cls: "dot-none" },
+  { id: "amber", titleKey: "hl_amber", cls: "dot-amber" },
+  { id: "blue", titleKey: "hl_blue", cls: "dot-blue" },
+  { id: "green", titleKey: "hl_green", cls: "dot-green" },
+  { id: "orange", titleKey: "hl_orange", cls: "dot-orange" },
+  { id: "purple", titleKey: "hl_purple", cls: "dot-purple" },
+  { id: "red", titleKey: "hl_red", cls: "dot-red" },
 ];
 
 const state = {
@@ -63,6 +65,7 @@ const state = {
   thumbSize: "md",
   showHidden: false,
   theme: "dark",
+  langPref: "auto",
   genToken: 0,
   navToken: 0,
   lbToken: 0,
@@ -117,6 +120,7 @@ function loadPrefs() {
     if (typeof p.showHidden === "boolean") state.showHidden = p.showHidden;
     if (["dark", "light"].includes(p.theme)) state.theme = p.theme;
     if (typeof p.sortBy === "string") state.sortBy = p.sortBy;
+    if (typeof p.langPref === "string") state.langPref = p.langPref;
   }
   const bms = loadStorageJson(USER_BOOKMARKS_KEY, []);
   state.userBookmarks = Array.isArray(bms)
@@ -141,6 +145,7 @@ function savePrefs() {
     showHidden: state.showHidden,
     theme: state.theme,
     sortBy: state.sortBy,
+    langPref: state.langPref,
   });
 }
 
@@ -205,10 +210,6 @@ function formatDuration(sec) {
   const s = total % 60;
   if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-function getLocale() {
-  return (typeof navigator !== "undefined" && navigator.language) ? navigator.language : "es";
 }
 
 function formatDate(epochSec) {
@@ -335,7 +336,7 @@ function iconForBookmark(icon) {
 
 function placeholderForKind(kind) {
   switch (kind) {
-    case "dir": return "📁";
+    case "dir": return "▸";
     case "image": return "▧";
     case "video": return "▶";
     case "audio": return "♪";
@@ -345,16 +346,29 @@ function placeholderForKind(kind) {
   }
 }
 
+function createFolderSvg() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "40");
+  svg.setAttribute("height", "40");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", "M3 6.5A2.5 2.5 0 0 1 5.5 4h4.17a2.5 2.5 0 0 1 1.77.73l1.33 1.27H18.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z");
+  svg.appendChild(p);
+  return svg;
+}
+
 function kindLabel(entry) {
-  if (entry.is_dir) return "Carpeta";
-  if (entry.broken) return "Enlace roto";
+  if (entry.is_dir) return t("kind_dir");
+  if (entry.broken) return t("kind_broken");
   switch (entry.kind) {
-    case "image": return "Imagen";
-    case "video": return "Video";
-    case "audio": return "Audio";
-    case "pdf": return "PDF";
-    case "text": return "Texto";
-    default: return entry.ext ? entry.ext.slice(1).toUpperCase() : "Archivo";
+    case "image": return t("kind_image");
+    case "video": return t("kind_video");
+    case "audio": return t("kind_audio");
+    case "pdf": return t("kind_pdf");
+    case "text": return t("kind_text");
+    default: return entry.ext ? entry.ext.slice(1).toUpperCase() : t("kind_other");
   }
 }
 
@@ -368,12 +382,12 @@ function togglePinCurrent() {
   if (idx >= 0) {
     state.userBookmarks.splice(idx, 1);
     saveUserBookmarks();
-    showToast("Quitado de Mis Marcadores.");
+    showToast(t("bm_removed"));
   } else {
     const label = state.currentDir.split("/").filter(Boolean).pop() || "/";
     state.userBookmarks.push({ label, path: state.currentDir });
     saveUserBookmarks();
-    showToast(`Marcador guardado: ${label}`);
+    showToast(t("bm_added", { name: label }));
   }
   renderUserBookmarks();
   syncBookmarkStar();
@@ -386,7 +400,7 @@ function syncBookmarkStar() {
 }
 
 function renderBookmarks() {
-  els.bookmarks.innerHTML = "";
+  els.bookmarks.replaceChildren();
   for (const bm of state.bookmarks) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -398,7 +412,7 @@ function renderBookmarks() {
     ic.className = "nav-icon";
     ic.textContent = iconForBookmark(bm.icon);
     const label = document.createElement("span");
-    label.textContent = bm.label;
+    label.textContent = bm.i18n_key ? t(bm.i18n_key) : bm.label;
     btn.append(ic, label);
     btn.addEventListener("click", () => loadDirectory(bm.path));
     els.bookmarks.appendChild(btn);
@@ -406,11 +420,11 @@ function renderBookmarks() {
 }
 
 function renderUserBookmarks() {
-  els.userBookmarks.innerHTML = "";
+  els.userBookmarks.replaceChildren();
   if (state.userBookmarks.length === 0) {
     const empty = document.createElement("div");
     empty.className = "bm-empty";
-    empty.textContent = "Pulsa ☆ en la ruta para guardar carpetas.";
+    empty.textContent = t("bm_empty");
     els.userBookmarks.appendChild(empty);
     return;
   }
@@ -433,7 +447,7 @@ function renderUserBookmarks() {
     const rm = document.createElement("button");
     rm.type = "button";
     rm.className = "bm-rm";
-    rm.title = "Quitar marcador";
+    rm.title = t("bm_remove_title");
     rm.textContent = "×";
     rm.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -449,11 +463,11 @@ function renderUserBookmarks() {
 }
 
 function renderBreadcrumbs() {
-  els.breadcrumbs.innerHTML = "";
+  els.breadcrumbs.replaceChildren();
   if (state.trashMode) {
     const b = document.createElement("span");
     b.className = "crumb-btn current";
-    b.textContent = "🗑 Papelera";
+    b.textContent = `✕ ${t("trash")}`;
     els.breadcrumbs.appendChild(b);
     els.btnUp.disabled = false;
     syncBookmarkStar();
@@ -495,8 +509,8 @@ function updateClipboardUI() {
   els.btnPaste.classList.toggle("hidden", !has);
   els.btnClearClip.classList.toggle("hidden", !has);
   if (has) {
-    const verb = state.clipboard.mode === "cut" ? "Mover" : "Copiar";
-    els.btnPaste.textContent = `Pegar (${state.clipboard.items.length} · ${verb})`;
+    const verb = state.clipboard.mode === "cut" ? t("verb_move") : t("verb_copy");
+    els.btnPaste.textContent = t("paste_count", { n: state.clipboard.items.length, verb });
   }
 }
 
@@ -517,7 +531,7 @@ function syncSelectionBar() {
   els.container.classList.toggle("has-selection", count > 0);
   if (count === 0) return;
 
-  els.selCount.textContent = `${count} seleccionado(s)`;
+  els.selCount.textContent = t("sel_count", { n: count });
   els.selNormalActions.classList.toggle("hidden", state.trashMode);
   els.selTrashActions.classList.toggle("hidden", !state.trashMode);
   els.btnSelRename.disabled = count !== 1;
@@ -718,21 +732,26 @@ function renderEntries() {
   const totalDirs = state.filtered.filter((e) => e.is_dir).length;
   const totalFiles = state.filtered.length - totalDirs;
   if (state.trashMode) {
-    els.statusText.textContent = `Papelera: ${state.filtered.length} elemento(s)`;
+    els.statusText.textContent = t("status_trash_count", { n: state.filtered.length });
   } else {
-    const prefix = state.searchMode ? `Búsqueda «${state.searchQuery}»: ` : "";
-    const trunc = state.searchMode && state.searchTruncated ? " (límite alcanzado)" : "";
-    els.statusText.textContent = `${prefix}${totalDirs} carpeta(s) · ${totalFiles} archivo(s)${trunc}`;
+    const prefix = state.searchMode ? t("status_search_prefix", { q: state.searchQuery }) : "";
+    const trunc = state.searchMode && state.searchTruncated ? t("status_truncated") : "";
+    els.statusText.textContent = t("status_dir_counts", { prefix, dirs: totalDirs, files: totalFiles, trunc });
   }
   els.searchBadge.classList.toggle("hidden", !state.searchMode || state.trashMode);
-  if (state.searchMode) els.searchBadge.textContent = "Recursiva";
+  if (state.searchMode) els.searchBadge.textContent = t("badge_recursive");
 
-  els.container.innerHTML = "";
+  els.container.replaceChildren();
   if (state.filtered.length === 0) {
     els.container.className = "";
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.innerHTML = `<div class="empty-icon">${state.trashMode ? "🗑" : "∅"}</div><div>${state.trashMode ? "La papelera está vacía." : "No hay elementos para mostrar con este filtro."}</div>`;
+    const icon = document.createElement("div");
+    icon.className = "empty-icon";
+    icon.textContent = "∅";
+    const msg = document.createElement("div");
+    msg.textContent = state.trashMode ? t("empty_trash_msg") : t("empty_filter_msg");
+    empty.append(icon, msg);
     els.container.appendChild(empty);
     syncSelectionBar();
     return;
@@ -753,7 +772,7 @@ function renderEntries() {
       const chk = document.createElement("div");
       chk.className = "item-check";
       chk.textContent = "✓";
-      chk.title = "Seleccionar";
+      chk.title = t("select_title");
       chk.addEventListener("click", (ev) => {
         ev.stopPropagation();
         toggleSelectAt(idx, entry, { ctrl: true, shift: ev.shiftKey });
@@ -770,7 +789,8 @@ function renderEntries() {
       thumb.className = `card-thumb is-${entry.kind}${entry.ext === ".svg" ? " is-svg" : ""}`;
       const ph = document.createElement("span");
       ph.className = "card-placeholder";
-      ph.textContent = placeholderForKind(entry.kind);
+      if (entry.kind === "dir") ph.appendChild(createFolderSvg());
+      else ph.textContent = placeholderForKind(entry.kind);
       thumb.appendChild(ph);
 
       if ((entry.kind === "image" || entry.kind === "video") && !entry.broken) {
@@ -794,7 +814,10 @@ function renderEntries() {
       if (entry.kind === "video") {
         const play = document.createElement("div");
         play.className = "play-overlay";
-        play.innerHTML = `<span class="play-circle">▶</span>`;
+        const pc = document.createElement("span");
+        pc.className = "play-circle";
+        pc.textContent = "▶";
+        play.appendChild(pc);
         thumb.appendChild(play);
         const durBadge = document.createElement("span");
         durBadge.className = "thumb-badge hidden";
@@ -814,7 +837,7 @@ function renderEntries() {
       const meta = document.createElement("div");
       meta.className = "card-meta";
       if (entry.is_dir) {
-        meta.textContent = entry.mode ? `Carpeta · ${entry.mode}` : "Carpeta";
+        meta.textContent = entry.mode ? `${t("kind_dir")} · ${entry.mode}` : t("kind_dir");
       } else {
         const cached = state.thumbMetaCache.get(entry.path);
         meta.textContent = cached && cached.width && cached.height
@@ -844,12 +867,30 @@ function renderEntries() {
   } else {
     els.container.className = "entries-list";
     const hdr = document.createElement("div");
+    const makeHdrCell = (text, cls = "") => {
+      const d = document.createElement("div");
+      if (cls) d.className = cls;
+      if (text) d.textContent = text;
+      return d;
+    };
     if (state.trashMode) {
       hdr.className = "list-row trash-row list-header";
-      hdr.innerHTML = `<div></div><div></div><div>Nombre / Ruta original</div><div class="list-col-hide-sm">Eliminado</div><div>Tamaño</div>`;
+      hdr.append(
+        makeHdrCell(""), makeHdrCell(""),
+        makeHdrCell(t("hdr_name_orig")),
+        makeHdrCell(t("hdr_deleted"), "list-col-hide-sm"),
+        makeHdrCell(t("hdr_size"))
+      );
     } else {
       hdr.className = "list-row list-header";
-      hdr.innerHTML = `<div></div><div></div><div>Nombre</div><div class="list-col-hide-sm">Tipo</div><div>Tamaño</div><div class="list-col-hide-sm">Permisos</div><div class="list-col-hide-sm">Modificado</div>`;
+      hdr.append(
+        makeHdrCell(""), makeHdrCell(""),
+        makeHdrCell(t("hdr_name")),
+        makeHdrCell(t("hdr_type"), "list-col-hide-sm"),
+        makeHdrCell(t("hdr_size")),
+        makeHdrCell(t("hdr_perms"), "list-col-hide-sm"),
+        makeHdrCell(t("hdr_modified"), "list-col-hide-sm")
+      );
     }
     els.container.appendChild(hdr);
 
@@ -874,7 +915,14 @@ function renderEntries() {
       thumb.className = "list-thumb";
       const ph = document.createElement("span");
       ph.className = "list-ph";
-      ph.textContent = placeholderForKind(entry.kind);
+      if (entry.kind === "dir") {
+        const icon = createFolderSvg();
+        icon.setAttribute("width", "20");
+        icon.setAttribute("height", "20");
+        ph.appendChild(icon);
+      } else {
+        ph.textContent = placeholderForKind(entry.kind);
+      }
       thumb.appendChild(ph);
 
       if (!state.trashMode && (entry.kind === "image" || entry.kind === "video") && !entry.broken) {
@@ -956,13 +1004,15 @@ function renderEntries() {
 function showError(msg) {
   cancelPendingThumbs();
   els.container.className = "";
-  els.container.innerHTML = "";
+  els.container.replaceChildren();
   const box = document.createElement("div");
   box.className = "empty-state error";
-  box.innerHTML = `<div class="empty-icon">!</div>`;
+  const ic = document.createElement("div");
+  ic.className = "empty-icon";
+  ic.textContent = "!";
   const txt = document.createElement("div");
   txt.textContent = msg;
-  box.appendChild(txt);
+  box.append(ic, txt);
   els.container.appendChild(box);
   els.statusText.textContent = msg;
 }
@@ -977,7 +1027,7 @@ async function loadDirectory(targetPath, opts = {}) {
   els.trashActionsBar.classList.add("hidden");
   els.btnSearchClear.classList.add("hidden");
   clearSelection();
-  els.statusText.textContent = "Cargando carpeta…";
+  els.statusText.textContent = t("status_loading_dir");
 
   try {
     const args = ["list"];
@@ -986,7 +1036,7 @@ async function loadDirectory(targetPath, opts = {}) {
     const res = await runHelper(args);
     if (myNav !== state.navToken) return;
     if (!res || !res.ok) {
-      showError((res && res.error) || "No se pudo abrir el directorio.");
+      showError((res && res.error) || t("err_generic_dir"));
       return;
     }
     state.home = res.home || state.home;
@@ -1013,7 +1063,7 @@ async function loadDirectory(targetPath, opts = {}) {
     renderEntries();
   } catch (err) {
     if (myNav !== state.navToken) return;
-    showError(`Error ejecutando helper: ${err.message || err}`);
+    showError(t("err_helper_exec", { err: err.message || err }));
   }
 }
 
@@ -1029,12 +1079,12 @@ async function loadTrash() {
   renderBookmarks();
   renderUserBookmarks();
   renderBreadcrumbs();
-  els.statusText.textContent = "Cargando papelera…";
+  els.statusText.textContent = t("status_loading_trash");
   try {
     const res = await runHelper(["trash-list"]);
     if (myNav !== state.navToken) return;
     if (!res || !res.ok) {
-      showError((res && res.error) || "No se pudo leer la papelera.");
+      showError((res && res.error) || t("err_generic_trash"));
       return;
     }
     state.entries = Array.isArray(res.entries) ? res.entries : [];
@@ -1043,7 +1093,7 @@ async function loadTrash() {
     renderEntries();
   } catch (err) {
     if (myNav !== state.navToken) return;
-    showError(`Error al abrir papelera: ${err.message || err}`);
+    showError(t("err_helper_exec", { err: err.message || err }));
   }
 }
 
@@ -1052,7 +1102,7 @@ async function runRecursiveSearch() {
   const q = els.searchInput.value.trim();
   const mediaOnly = state.filterType === "image" || state.filterType === "video" || state.filterType === "audio";
   if (!q && !mediaOnly) {
-    showToast("Escribe un nombre o elige filtro Imagen/Video/Audio para buscar en subcarpetas.");
+    showToast(t("search_need_query"));
     return;
   }
   const myNav = ++state.navToken;
@@ -1060,7 +1110,7 @@ async function runRecursiveSearch() {
   state.searchQuery = q || state.filterType;
   clearSelection();
   els.btnSearchClear.classList.remove("hidden");
-  els.statusText.textContent = `Buscando en subcarpetas de ${state.currentDir}…`;
+  els.statusText.textContent = t("status_searching", { dir: state.currentDir });
   try {
     const args = ["search", "--max", "200"];
     if (mediaOnly) args.push("--media-only");
@@ -1069,7 +1119,7 @@ async function runRecursiveSearch() {
     const res = await runHelper(args);
     if (myNav !== state.navToken) return;
     if (!res || !res.ok) {
-      showError((res && res.error) || "Error en búsqueda recursiva.");
+      showError((res && res.error) || t("err_generic_search"));
       return;
     }
     state.entries = Array.isArray(res.entries) ? res.entries : [];
@@ -1077,7 +1127,7 @@ async function runRecursiveSearch() {
     renderEntries();
   } catch (err) {
     if (myNav !== state.navToken) return;
-    showError(`Error en búsqueda: ${err.message || err}`);
+    showError(t("err_helper_exec", { err: err.message || err }));
   }
 }
 
@@ -1090,7 +1140,7 @@ function reloadCurrentView() {
 /* ---- Context menu ---- */
 function closeContextMenu() {
   els.contextMenu.classList.add("hidden");
-  els.contextMenu.innerHTML = "";
+  els.contextMenu.replaceChildren();
 }
 
 function addCtxBtn(label, onClick, isDanger = false) {
@@ -1117,38 +1167,38 @@ function openContextMenu(ev, idx, entry) {
     updateSelectionClasses();
   }
   const items = getSelectedEntries();
-  els.contextMenu.innerHTML = "";
+  els.contextMenu.replaceChildren();
 
   if (state.trashMode) {
-    addCtxBtn(`Restaurar (${items.length})`, () => restoreTrashItems(items));
-    addCtxBtn("Eliminar definitivamente", () => confirmDeleteTrash(items), true);
+    addCtxBtn(t("ctx_restore_n", { n: items.length }), () => restoreTrashItems(items));
+    addCtxBtn(t("ctx_delete_perm"), () => confirmDeleteTrash(items), true);
   } else {
     if (items.length === 1) {
-      addCtxBtn(entry.is_dir ? "Abrir carpeta" : (entry.kind === "text" ? "Abrir en Editor inteligente" : "Vista previa / Abrir"), () => handleEntryOpen(entry));
+      addCtxBtn(entry.is_dir ? t("ctx_open_dir") : (entry.kind === "text" ? t("ctx_open_editor") : t("ctx_preview")), () => handleEntryOpen(entry));
       if (!entry.is_dir && entry.kind !== "video" && entry.kind !== "audio" && entry.kind !== "pdf" && entry.kind !== "text") {
-        addCtxBtn("Editar como texto / código", () => openEntryInEditor(entry));
+        addCtxBtn(t("ctx_edit_text"), () => openEntryInEditor(entry));
       }
       if (entry.is_dir) {
-        addCtxBtn(isPinned(entry.path) ? "Quitar marcador" : "Añadir a Mis Marcadores", () => {
+        addCtxBtn(isPinned(entry.path) ? t("ctx_pin_remove") : t("ctx_pin_add"), () => {
           const i = state.userBookmarks.findIndex((b) => b.path === entry.path);
           if (i >= 0) state.userBookmarks.splice(i, 1);
           else state.userBookmarks.push({ label: entry.name, path: entry.path });
           saveUserBookmarks();
           renderUserBookmarks();
-          showToast(i >= 0 ? "Marcador quitado." : "Marcador añadido.");
+          showToast(i >= 0 ? t("bm_removed") : t("bm_added", { name: entry.name }));
         });
       }
     }
-    addCtxBtn(items.length === 1 && !entry.is_dir ? "Descargar" : "Descargar como .zip", () => downloadEntries(items));
-    addCtxBtn("Copiar ruta", () => copyText(items.map((x) => x.path).join("\n")));
+    addCtxBtn(items.length === 1 && !entry.is_dir ? t("download") : t("ctx_download_zip"), () => downloadEntries(items));
+    addCtxBtn(t("copy_path"), () => copyText(items.map((x) => x.path).join("\n")));
     const sep1 = document.createElement("div");
     sep1.className = "ctx-sep";
     els.contextMenu.appendChild(sep1);
 
-    addCtxBtn("Copiar", () => setClipboard("copy", items));
-    addCtxBtn("Cortar", () => setClipboard("cut", items));
-    if (items.length === 1) addCtxBtn("Renombrar", () => promptRename(entry));
-    addCtxBtn("Editar permisos (chmod)", () => openChmodModal(items));
+    addCtxBtn(t("copy"), () => setClipboard("copy", items));
+    addCtxBtn(t("cut"), () => setClipboard("cut", items));
+    if (items.length === 1) addCtxBtn(t("rename"), () => promptRename(entry));
+    addCtxBtn(t("ctx_chmod"), () => openChmodModal(items));
 
     const sep2 = document.createElement("div");
     sep2.className = "ctx-sep";
@@ -1160,7 +1210,7 @@ function openContextMenu(ev, idx, entry) {
       const dot = document.createElement("button");
       dot.type = "button";
       dot.className = `color-dot ${c.cls}`;
-      dot.title = c.title;
+      dot.title = t(c.titleKey);
       dot.addEventListener("click", () => {
         closeContextMenu();
         applyHighlight(items, c.id);
@@ -1172,7 +1222,7 @@ function openContextMenu(ev, idx, entry) {
     const sep3 = document.createElement("div");
     sep3.className = "ctx-sep";
     els.contextMenu.appendChild(sep3);
-    addCtxBtn("Mover a papelera", () => confirmMoveToTrash(items), true);
+    addCtxBtn(t("ctx_move_trash"), () => confirmMoveToTrash(items), true);
   }
 
   els.contextMenu.classList.remove("hidden");
@@ -1263,13 +1313,13 @@ function applyHighlight(items, color) {
   }
   saveHighlights();
   renderEntries();
-  showToast(color ? "Resaltado aplicado." : "Resaltado quitado.");
+  showToast(color ? t("toast_hl_on") : t("toast_hl_off"));
 }
 
 function setClipboard(mode, items) {
   state.clipboard = { mode, items: items.map((e) => ({ path: e.path, name: e.name })) };
   updateClipboardUI();
-  showToast(`${items.length} elemento(s) en portapapeles (${mode === "cut" ? "cortar" : "copiar"}).`);
+  showToast(t("toast_clip", { n: items.length, mode: mode === "cut" ? t("toast_clip_cut") : t("toast_clip_copy") }));
 }
 
 async function pasteClipboard() {
@@ -1279,7 +1329,7 @@ async function pasteClipboard() {
   try {
     const res = await runHelper([cmd, "--dest", state.currentDir, "--on-conflict", "rename"], JSON.stringify(srcs));
     if (!res || !res.ok) {
-      showToast((res && res.error) || (res?.errors?.[0]) || "No se pudo pegar.");
+      showToast((res && res.error) || (res?.errors?.[0]) || t("err_generic_dir"));
       return;
     }
     const okCount = (res.done || []).length;
@@ -1289,25 +1339,25 @@ async function pasteClipboard() {
       state.clipboard = null;
       updateClipboardUI();
     }
-    const errHint = errCount ? ` · Error: ${res.errors[0]}` : "";
-    showToast(`${okCount} elemento(s) ${cmd === "move" ? "movido(s)" : "copiado(s)"}${errCount ? ` (${errCount} error(es))${errHint}` : ""}.`);
+    const err = errCount ? t("err_partial", { n: errCount, msg: res.errors[0] }) : "";
+    showToast(t("toast_paste_done", { n: okCount, action: cmd === "move" ? t("toast_moved") : t("toast_copied_items"), err }));
     reloadCurrentView();
   } catch (err) {
-    showToast(`Error al pegar: ${err.message || err}`);
+    showToast(t("err_helper_exec", { err: err.message || err }));
   }
 }
 
 function promptNewFolder() {
   if (state.trashMode) return;
   openInputModal({
-    title: "Nueva carpeta",
-    desc: `Se creará en: ${state.currentDir}`,
+    title: t("modal_new_folder_title"),
+    desc: t("modal_create_in", { dir: state.currentDir }),
     initial: "",
-    submitLabel: "Crear",
+    submitLabel: t("modal_create"),
     onSubmit: async (name) => {
       const res = await runHelper(["mkdir", "--", state.currentDir, name]);
-      if (!res.ok) showToast(res.error || "No se pudo crear la carpeta.");
-      else { showToast(`Carpeta '${name}' creada.`); reloadCurrentView(); }
+      if (!res.ok) showToast(res.error || t("err_generic_dir"));
+      else { showToast(t("toast_folder_created", { name })); reloadCurrentView(); }
     },
   });
 }
@@ -1315,14 +1365,14 @@ function promptNewFolder() {
 function promptNewFile() {
   if (state.trashMode) return;
   openInputModal({
-    title: "Nuevo archivo",
-    desc: `Se creará en: ${state.currentDir}`,
-    initial: "nuevo.txt",
-    submitLabel: "Crear y editar",
+    title: t("modal_new_file_title"),
+    desc: t("modal_create_in", { dir: state.currentDir }),
+    initial: "new-file.txt",
+    submitLabel: t("modal_create_edit"),
     onSubmit: async (name) => {
       const res = await runHelper(["touch", "--", state.currentDir, name]);
       if (!res.ok) {
-        showToast(res.error || "No se pudo crear el archivo.");
+        showToast(res.error || t("err_generic_dir"));
         return;
       }
       await loadDirectory(state.currentDir);
@@ -1334,20 +1384,20 @@ function promptNewFile() {
 
 function promptRename(entry) {
   openInputModal({
-    title: "Renombrar",
-    desc: `Elemento actual: ${entry.name}`,
+    title: t("modal_rename_title"),
+    desc: t("modal_rename_desc", { name: entry.name }),
     initial: entry.name,
-    submitLabel: "Renombrar",
+    submitLabel: t("rename"),
     onSubmit: async (newName) => {
       if (newName === entry.name) return;
       const oldPath = entry.path;
       const res = await runHelper(["rename", "--", oldPath, newName]);
       if (!res.ok) {
-        showToast(res.error || "No se pudo renombrar.");
+        showToast(res.error || t("err_generic_dir"));
         return;
       }
       if (res.path) migratePathRefs(oldPath, res.path);
-      showToast(`Renombrado a '${newName}'.`);
+      showToast(t("toast_renamed", { name: newName }));
       reloadCurrentView();
     },
   });
@@ -1359,7 +1409,7 @@ function openChmodModal(items) {
   const firstMode = items[0]?.mode || (hasDir ? "0755" : "0644");
   els.mcDesc.textContent = items.length === 1
     ? `${items[0].name} (${items[0].owner || "?"}:${items[0].group || "?"})`
-    : `${items.length} elementos seleccionados`;
+    : t("modal_chmod_multi", { n: items.length });
   els.mcOctal.value = firstMode;
   els.mcRecWrap.classList.toggle("hidden", !hasDir);
   els.mcRecursive.checked = false;
@@ -1389,7 +1439,7 @@ async function applyChmod(ev) {
   ev.preventDefault();
   const mode = els.mcOctal.value.trim();
   if (!/^[0-7]{3,4}$/.test(mode)) {
-    showToast("Modo octal inválido (ej. 644 o 0755).");
+    showToast(t("toast_chmod_invalid"));
     return;
   }
   const paths = state.chmodTargets.map((e) => e.path);
@@ -1399,38 +1449,40 @@ async function applyChmod(ev) {
   try {
     const res = await runHelper(args, JSON.stringify(paths));
     closeModal("modal-chmod");
-    if (!res.ok) showToast(res.error || (res.errors?.[0]) || "No se pudo cambiar permisos.");
+    if (!res.ok) showToast(res.error || (res.errors?.[0]) || t("toast_chmod_invalid"));
     else {
       const errCnt = (res.errors || []).length;
-      showToast(`Permisos actualizados a ${res.mode} (${res.changed} elemento(s))${errCnt ? ` · ${errCnt} error(es): ${res.errors[0]}` : ""}.`);
+      const err = errCnt ? t("err_partial", { n: errCnt, msg: res.errors[0] }) : "";
+      showToast(t("toast_chmod_ok", { mode: res.mode, n: res.changed, err }));
       reloadCurrentView();
     }
   } catch (err) {
-    showToast(`Error chmod: ${err.message || err}`);
+    showToast(t("err_helper_exec", { err: err.message || err }));
   }
 }
 
 function confirmMoveToTrash(items) {
   if (items.length === 0) return;
-  const label = items.length === 1 ? `'${items[0].name}'` : `${items.length} elementos`;
+  const label = items.length === 1 ? `'${items[0].name}'` : t("n_items", { n: items.length });
   openConfirmModal({
-    title: "Mover a papelera",
-    desc: `¿Enviar ${label} a la papelera recuperable (~/.local/share/Trash)? Podrás restaurarlos cuando quieras.`,
-    confirmLabel: "Mover a papelera",
+    title: t("modal_trash_title"),
+    desc: t("modal_trash_desc", { label }),
+    confirmLabel: t("modal_trash_btn"),
     onConfirm: async () => {
       const res = await runHelper(["trash"], JSON.stringify(items.map((e) => e.path)));
       if (res.trashed) {
-        res.trashed.forEach((t) => { delete state.highlights[t.src]; });
+        res.trashed.forEach((tr) => { delete state.highlights[tr.src]; });
         saveHighlights();
       }
       if (typeof res.trash_count === "number") {
         state.trashCount = res.trash_count;
         updateTrashBadge();
       }
-      if (!res.ok) showToast(res.error || (res.errors?.[0]) || "No se pudo mover a papelera.");
+      if (!res.ok) showToast(res.error || (res.errors?.[0]) || t("err_generic_trash"));
       else {
         const errCnt = (res.errors || []).length;
-        showToast(`Movido(s) a la papelera (${res.trashed.length})${errCnt ? ` · ${errCnt} error(es): ${res.errors[0]}` : ""}.`);
+        const err = errCnt ? t("err_partial", { n: errCnt, msg: res.errors[0] }) : "";
+        showToast(t("toast_trashed", { n: res.trashed.length, err }));
       }
       reloadCurrentView();
     },
@@ -1440,27 +1492,29 @@ function confirmMoveToTrash(items) {
 async function restoreTrashItems(items) {
   if (items.length === 0) return;
   const res = await runHelper(["trash-restore"], JSON.stringify(items.map((e) => e.trash_name)));
-  if (!res.ok) showToast(res.error || (res.errors?.[0]) || "No se pudo restaurar.");
+  if (!res.ok) showToast(res.error || (res.errors?.[0]) || t("err_generic_trash"));
   else {
     const errCnt = (res.errors || []).length;
-    showToast(`${res.restored.length} elemento(s) restaurado(s)${errCnt ? ` · ${errCnt} error(es): ${res.errors[0]}` : ""}.`);
+    const err = errCnt ? t("err_partial", { n: errCnt, msg: res.errors[0] }) : "";
+    showToast(t("toast_restored", { n: res.restored.length, err }));
   }
   loadTrash();
 }
 
 function confirmDeleteTrash(items) {
   if (items.length === 0) return;
-  const label = items.length === 1 ? `'${items[0].name}'` : `${items.length} elementos`;
+  const label = items.length === 1 ? `'${items[0].name}'` : t("n_items", { n: items.length });
   openConfirmModal({
-    title: "Eliminar definitivamente",
-    desc: `¿Eliminar permanentemente ${label}? Esta acción no se puede deshacer.`,
-    confirmLabel: "Eliminar definitivo",
+    title: t("modal_del_title"),
+    desc: t("modal_del_desc", { label }),
+    confirmLabel: t("delete_perm"),
     onConfirm: async () => {
       const res = await runHelper(["trash-delete"], JSON.stringify(items.map((e) => e.trash_name)));
-      if (!res.ok) showToast(res.error || (res.errors?.[0]) || "No se pudo eliminar.");
+      if (!res.ok) showToast(res.error || (res.errors?.[0]) || t("err_generic_trash"));
       else {
         const errCnt = (res.errors || []).length;
-        showToast(`${res.deleted.length} elemento(s) eliminado(s) definitivamente${errCnt ? ` · ${errCnt} error(es): ${res.errors[0]}` : ""}.`);
+        const err = errCnt ? t("err_partial", { n: errCnt, msg: res.errors[0] }) : "";
+        showToast(t("toast_deleted", { n: res.deleted.length, err }));
       }
       loadTrash();
     },
@@ -1469,17 +1523,17 @@ function confirmDeleteTrash(items) {
 
 function confirmEmptyTrash() {
   if (state.trashCount === 0) {
-    showToast("La papelera ya está vacía.");
+    showToast(t("toast_trash_already_empty"));
     return;
   }
   openConfirmModal({
-    title: "Vaciar papelera",
-    desc: `¿Eliminar permanentemente los ${state.trashCount} elemento(s) de la papelera? No se podrá deshacer.`,
-    confirmLabel: "Vaciar papelera",
+    title: t("modal_empty_title"),
+    desc: t("modal_empty_desc", { n: state.trashCount }),
+    confirmLabel: t("empty_trash"),
     onConfirm: async () => {
       const res = await runHelper(["trash-empty"]);
-      if (!res.ok) showToast(res.error || "Error al vaciar papelera.");
-      else showToast("Papelera vaciada.");
+      if (!res.ok) showToast(res.error || t("err_generic_trash"));
+      else showToast(t("toast_trash_emptied"));
       loadTrash();
     },
   });
@@ -1498,11 +1552,11 @@ async function downloadEntries(items) {
     a.remove();
     return;
   }
-  showToast("Preparando archivo .zip…");
+  showToast(t("toast_zip_preparing"));
   try {
     const res = await runHelper(["zip-create"], JSON.stringify(items.map((e) => e.path)));
     if (!res || !res.ok || !res.zip_path) {
-      showToast((res && res.error) || "No se pudo crear el .zip.");
+      showToast((res && res.error) || t("err_generic_dir"));
       return;
     }
     const url = buildChannelUrl(res.zip_path, "application/zip", "attachment", res.filename);
@@ -1512,9 +1566,9 @@ async function downloadEntries(items) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast(`Descargando ${res.filename} (${formatBytes(res.size)})`);
+    showToast(t("toast_zip_downloading", { name: res.filename, size: formatBytes(res.size) }));
   } catch (err) {
-    showToast(`Error creando ZIP: ${err.message || err}`);
+    showToast(t("err_helper_exec", { err: err.message || err }));
   }
 }
 
@@ -1626,8 +1680,12 @@ function uploadSingleFile(file, destPath, onAckBytes) {
 async function uploadBatch(items, extraDirs = [], skipConfirm = false) {
   // items: [{ file: File, relPath: "sub/dir/name.ext" }]
   if (state.trashMode || (items.length === 0 && extraDirs.length === 0)) return;
+  if (items.length > MAX_UPLOAD_FILES) {
+    showToast(t("toast_upload_limit", { max: MAX_UPLOAD_FILES }));
+    return;
+  }
   if (state.uploading) {
-    showToast("Ya hay una subida en curso.");
+    showToast(t("toast_upload_busy"));
     return;
   }
 
@@ -1647,11 +1705,11 @@ async function uploadBatch(items, extraDirs = [], skipConfirm = false) {
     }
     if (topNames.size > 0) {
       const sample = Array.from(topNames).slice(0, 4).join(", ");
-      const extra = topNames.size > 4 ? ` y ${topNames.size - 4} más` : "";
+      const extra = topNames.size > 4 ? t("and_more", { n: topNames.size - 4 }) : "";
       openConfirmModal({
-        title: "Archivos existentes",
-        desc: `Ya existen en esta carpeta: ${sample}${extra}. ¿Deseas subir y reemplazar los archivos coincidentes?`,
-        confirmLabel: "Subir y reemplazar",
+        title: t("modal_upload_exists_title"),
+        desc: t("modal_upload_exists_desc", { names: `${sample}${extra}` }),
+        confirmLabel: t("modal_upload_replace_btn"),
         onConfirm: () => uploadBatch(items, extraDirs, true),
       });
       return;
@@ -1667,9 +1725,9 @@ async function uploadBatch(items, extraDirs = [], skipConfirm = false) {
   const errors = [];
 
   els.uploadPanel.classList.remove("hidden");
-  els.upTitle.textContent = items.length > 0 ? `Subiendo ${items.length} archivo(s)…` : "Creando carpetas…";
+  els.upTitle.textContent = items.length > 0 ? t("uploading_n", { n: items.length }) : t("creating_folders");
   els.upFill.style.width = "0%";
-  els.upDetail.textContent = "Preparando carpetas…";
+  els.upDetail.textContent = t("preparing_folders");
 
   const dirSet = new Set(extraDirs.filter(Boolean));
   for (const it of items) {
@@ -1712,13 +1770,13 @@ async function uploadBatch(items, extraDirs = [], skipConfirm = false) {
   state.uploadWake = null;
   els.uploadPanel.classList.add("hidden");
   if (state.uploadCancel) {
-    showToast(`Subida cancelada (${uploadedCount} completado(s)).`);
+    showToast(t("toast_upload_cancelled", { n: uploadedCount }));
   } else if (errors.length > 0) {
-    showToast(`Subidos ${uploadedCount}/${items.length}. Error: ${errors[0]}`);
+    showToast(t("toast_upload_partial", { ok: uploadedCount, total: items.length, err: errors[0] }));
   } else if (items.length === 0) {
-    showToast(`${dirSet.size} carpeta(s) creada(s).`);
+    showToast(t("toast_upload_dirs", { n: dirSet.size }));
   } else {
-    showToast(`${uploadedCount} archivo(s) subido(s) correctamente.`);
+    showToast(t("toast_upload_ok", { n: uploadedCount }));
   }
   if (!state.trashMode && state.currentDir === targetDir) {
     reloadCurrentView();
@@ -1776,7 +1834,7 @@ function handleEntryOpen(entry) {
     return;
   }
   if (entry.broken) {
-    showToast("Este enlace simbólico está roto.");
+    showToast(t("toast_broken_link"));
     return;
   }
   if (PREVIEWABLE_KINDS.has(entry.kind)) {
@@ -1814,7 +1872,7 @@ function cleanupLightboxMedia() {
 }
 
 function showStageError(msg) {
-  els.lbStage.innerHTML = "";
+  els.lbStage.replaceChildren();
   const box = document.createElement("div");
   box.className = "empty-state error";
   box.textContent = msg;
@@ -1824,9 +1882,9 @@ function showStageError(msg) {
 function closeLightbox(force = false) {
   if (!force && state.activeEditor && state.activeEditor.isDirty()) {
     openConfirmModal({
-      title: "Cambios sin guardar",
-      desc: "Hay cambios sin guardar en el editor. ¿Deseas cerrar y descartarlos?",
-      confirmLabel: "Descartar y cerrar",
+      title: t("modal_unsaved_title"),
+      desc: t("modal_unsaved_close"),
+      confirmLabel: t("modal_discard_close"),
       onConfirm: () => closeLightbox(true),
     });
     return;
@@ -1837,7 +1895,7 @@ function closeLightbox(force = false) {
   cleanupLightboxMedia();
   state.lbIndex = -1;
   els.lightbox.classList.add("hidden");
-  els.lbStage.innerHTML = "";
+  els.lbStage.replaceChildren();
   els.lbStage.classList.remove("is-editor");
   els.lbBody.classList.remove("editor-mode");
   if (shouldReload && !state.trashMode) {
@@ -1887,9 +1945,9 @@ async function fetchToBlobWithProgress(url, totalHint, fillEl, textEl, abortSign
     if (total > 0) {
       const pct = Math.min(100, Math.round((loaded / total) * 100));
       fillEl.style.width = `${pct}%`;
-      textEl.textContent = `Cargando video para avance rápido: ${pct}% (${formatBytes(loaded)} / ${formatBytes(total)})`;
+      textEl.textContent = t("lb_loading_video_pct", { pct, loaded: formatBytes(loaded), total: formatBytes(total) });
     } else {
-      textEl.textContent = `Cargando video: ${formatBytes(loaded)}`;
+      textEl.textContent = t("lb_loading_video_bytes", { loaded: formatBytes(loaded) });
     }
   }
   return new Blob(chunks, { type: resp.headers.get("content-type") || "video/mp4" });
@@ -1920,7 +1978,7 @@ async function renderLightboxVideo(entry, url, myLbToken) {
   const startBlobLoad = async () => {
     const ctrl = new AbortController();
     state.lbAbort = ctrl;
-    textEl.textContent = "Preparando video para seek instantáneo…";
+    textEl.textContent = t("lb_loading_video");
     fillEl.style.width = "0%";
     try {
       const blob = await fetchToBlobWithProgress(url, entry.size, fillEl, textEl, ctrl.signal);
@@ -1931,7 +1989,7 @@ async function renderLightboxVideo(entry, url, myLbToken) {
       video.play().catch(() => {});
     } catch (err) {
       if ((err && err.name === "AbortError") || myLbToken !== state.lbToken) return;
-      textEl.textContent = "Reproduciendo en streaming directo.";
+      textEl.textContent = t("lb_video_stream_fallback");
       bar.classList.add("hidden");
       video.src = url;
       video.play().catch(() => {});
@@ -1942,11 +2000,11 @@ async function renderLightboxVideo(entry, url, myLbToken) {
     startBlobLoad();
   } else {
     bar.classList.add("hidden");
-    textEl.textContent = `Video grande (${formatBytes(entry.size)}): streaming directo. `;
+    textEl.textContent = t("lb_video_large", { size: formatBytes(entry.size) });
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn btn-sm";
-    btn.textContent = "Precargar en memoria (seek libre)";
+    btn.textContent = t("lb_video_preload_btn");
     btn.addEventListener("click", () => {
       btn.remove();
       bar.classList.remove("hidden");
@@ -1983,9 +2041,9 @@ async function fetchTextWithProgress(url, totalHint, fillEl, textEl, abortSignal
     if (total > 0) {
       const pct = Math.min(100, Math.round((loaded / total) * 100));
       fillEl.style.width = `${pct}%`;
-      textEl.textContent = `Cargando buffer del editor: ${pct}% (${formatBytes(loaded)} / ${formatBytes(total)})`;
+      textEl.textContent = t("lb_loading_editor_pct", { pct, loaded: formatBytes(loaded), total: formatBytes(total) });
     } else {
-      textEl.textContent = `Cargando buffer del editor: ${formatBytes(loaded)}`;
+      textEl.textContent = t("lb_loading_editor_bytes", { loaded: formatBytes(loaded) });
     }
   }
   parts.push(decoder.decode());
@@ -1996,9 +2054,9 @@ async function openLightbox(index, opts = {}) {
   if (index < 0 || index >= state.lbItems.length) return;
   if (!opts.skipDirtyCheck && state.activeEditor && state.activeEditor.isDirty()) {
     openConfirmModal({
-      title: "Cambios sin guardar",
-      desc: "Hay cambios sin guardar en el editor. ¿Descartarlos y continuar?",
-      confirmLabel: "Descartar",
+      title: t("modal_unsaved_title"),
+      desc: t("modal_unsaved_switch"),
+      confirmLabel: t("modal_discard"),
       onConfirm: () => openLightbox(index, { ...opts, skipDirtyCheck: true }),
     });
     return;
@@ -2027,28 +2085,28 @@ async function openLightbox(index, opts = {}) {
   els.lbImgControls.classList.toggle("hidden", isEditorMode || entry.kind !== "image");
   els.lbStage.classList.toggle("is-editor", isEditorMode);
   els.lbBody.classList.toggle("editor-mode", isEditorMode);
-  els.lbStage.innerHTML = "";
+  els.lbStage.replaceChildren();
   if (!isEditorMode) applyStageBg();
   els.lightbox.classList.remove("hidden");
 
   if (isEditorMode) {
-    els.lbStage.textContent = "Verificando tamaño del archivo…";
+    els.lbStage.textContent = t("lb_loading_editor_meta");
     try {
       const meta = await runHelper(["read-meta", "--", entry.path]);
       if (myLbToken !== state.lbToken) return;
       if (!meta || !meta.ok) {
-        showStageError((meta && meta.error) || "No se pudo abrir el archivo.");
+        showStageError((meta && meta.error) || t("err_generic_dir"));
         return;
       }
       if (meta.too_large) {
-        showStageError(`El archivo (${formatBytes(meta.size)}) supera el límite del editor (50 MB). Usa Descargar.`);
+        showStageError(t("lb_editor_too_large", { size: formatBytes(meta.size) }));
         return;
       }
 
       const loadContent = async (showProg) => {
         if (meta.size <= EDITOR_SMALL_READ_MAX_BYTES) {
           const r = await runHelper(["read-text", "--", entry.path]);
-          if (!r || !r.ok) throw new Error((r && r.error) || "No se pudo leer el archivo.");
+          if (!r || !r.ok) throw new Error((r && r.error) || t("err_generic_dir"));
           return { content: r.content, size: r.size, mtime: r.mtime };
         }
         const ctrl = new AbortController();
@@ -2056,11 +2114,11 @@ async function openLightbox(index, opts = {}) {
         let fillEl = { style: {} };
         let textEl = { textContent: "" };
         if (showProg) {
-          els.lbStage.innerHTML = "";
+          els.lbStage.replaceChildren();
           const prog = document.createElement("div");
           prog.className = "lb-progress";
           textEl = document.createElement("div");
-          textEl.textContent = "Cargando buffer del editor…";
+          textEl.textContent = t("lb_loading_editor_start");
           const bar = document.createElement("div");
           bar.className = "lb-progress-bar";
           fillEl = document.createElement("div");
@@ -2089,9 +2147,9 @@ async function openLightbox(index, opts = {}) {
         onToast: showToast,
         confirmDiscard: (msg, onOk) => {
           openConfirmModal({
-            title: "Cambios sin guardar",
+            title: t("modal_unsaved_title"),
             desc: msg,
-            confirmLabel: "Descartar",
+            confirmLabel: t("modal_discard"),
             onConfirm: onOk,
           });
         },
@@ -2101,7 +2159,7 @@ async function openLightbox(index, opts = {}) {
         onSave: async (content) => {
           const byteLen = new Blob([content]).size;
           if (byteLen > EDITOR_MAX_BYTES) {
-            return { ok: false, error: `El contenido (${formatBytes(byteLen)}) supera el límite de 50 MB.` };
+            return { ok: false, error: t("lb_editor_limit_save", { size: formatBytes(byteLen) }) };
           }
           const sv = await runHelperStreamStdin(["write-text", "--", entry.path], content);
           if (sv && sv.ok) {
@@ -2151,7 +2209,7 @@ async function openLightbox(index, opts = {}) {
     });
     img.addEventListener("error", () => {
       if (myLbToken !== state.lbToken) return;
-      showStageError("No se pudo cargar la imagen.");
+      showStageError(t("lb_img_error"));
     });
     els.lbStage.appendChild(img);
     applyImageZoom();
@@ -2198,7 +2256,7 @@ async function openLightbox(index, opts = {}) {
     const iframe = document.createElement("iframe");
     iframe.className = "lb-pdf";
     iframe.title = entry.name;
-    els.lbStage.textContent = "Cargando PDF de forma aislada…";
+    els.lbStage.textContent = t("lb_loading_pdf");
     try {
       const resp = await fetch(inlineUrl, { signal: ctrl.signal });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -2206,11 +2264,10 @@ async function openLightbox(index, opts = {}) {
       if (myLbToken !== state.lbToken || state.lbAbort !== ctrl) return;
       state.lbBlobUrl = URL.createObjectURL(new Blob([rawBlob], { type: "application/pdf" }));
       iframe.src = state.lbBlobUrl;
-      els.lbStage.innerHTML = "";
-      els.lbStage.appendChild(iframe);
+      els.lbStage.replaceChildren(iframe);
     } catch (err) {
       if ((err && err.name === "AbortError") || myLbToken !== state.lbToken) return;
-      showStageError(`No se pudo cargar el PDF: ${err.message || err}`);
+      showStageError(t("lb_pdf_error", { err: err.message || err }));
     }
   }
 }
@@ -2223,7 +2280,7 @@ function stepLightbox(delta) {
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
-    showToast("Copiado al portapapeles.");
+    showToast(t("toast_copied"));
   } catch {
     const ta = document.createElement("textarea");
     ta.value = text;
@@ -2231,7 +2288,7 @@ async function copyText(text) {
     ta.select();
     document.execCommand("copy");
     ta.remove();
-    showToast("Copiado.");
+    showToast(t("toast_copied"));
   }
 }
 
@@ -2413,6 +2470,24 @@ function bindEvents() {
     savePrefs();
   });
 
+  if (els.langSelect) {
+    els.langSelect.value = state.langPref;
+    els.langSelect.addEventListener("change", () => {
+      state.langPref = els.langSelect.value || "auto";
+      setLanguage(state.langPref);
+      savePrefs();
+      applyI18nToDom(document);
+      renderBookmarks();
+      renderUserBookmarks();
+      renderBreadcrumbs();
+      updateClipboardUI();
+      renderEntries();
+      if (state.activeEditor && typeof state.activeEditor.refreshLanguage === "function") {
+        state.activeEditor.refreshLanguage();
+      }
+    });
+  }
+
   // Selection bar actions
   els.btnSelAll.addEventListener("click", () => {
     state.selected = new Set(state.filtered.map((e) => itemKey(e)));
@@ -2586,6 +2661,7 @@ function cacheElements() {
   els.viewList = $("view-list");
   els.sizeControls = $("size-controls");
   els.toggleHidden = $("toggle-hidden");
+  els.langSelect = $("lang-select");
   els.btnThemeToggle = $("btn-theme-toggle");
   els.selectionBar = $("selection-bar");
   els.selCount = $("sel-count");
@@ -2664,6 +2740,8 @@ function init() {
   cacheElements();
   detectInitialTheme();
   loadPrefs();
+  setLanguage(state.langPref);
+  applyI18nToDom(document);
   applyTheme();
   bindEvents();
 
@@ -2676,7 +2754,7 @@ function init() {
     try {
       state.helperPath = await resolvePortableHelper();
     } catch (err) {
-      showError(`No se encontró helper.py en las rutas estándar de Cockpit: ${err.message || err}`);
+      showError(t("err_helper_missing", { err: err.message || err }));
       return;
     }
 

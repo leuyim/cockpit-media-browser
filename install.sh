@@ -59,10 +59,11 @@ cp "$SRC_DIR/index.html" "$TARGET_DIR/index.html"
 cp "$SRC_DIR/index.css" "$TARGET_DIR/index.css"
 cp "$SRC_DIR/src/app.js" "$TARGET_DIR/src/app.js"
 cp "$SRC_DIR/src/editor.js" "$TARGET_DIR/src/editor.js"
+cp "$SRC_DIR/src/i18n.js" "$TARGET_DIR/src/i18n.js"
 cp "$SRC_DIR/src/helper.py" "$TARGET_DIR/src/helper.py"
 chmod 755 "$TARGET_DIR/src/helper.py"
 chmod 644 "$TARGET_DIR/manifest.json" "$TARGET_DIR/index.html" "$TARGET_DIR/index.css" \
-          "$TARGET_DIR/src/app.js" "$TARGET_DIR/src/editor.js"
+          "$TARGET_DIR/src/app.js" "$TARGET_DIR/src/editor.js" "$TARGET_DIR/src/i18n.js"
 
 echo "Instalado correctamente en: $TARGET_DIR"
 
