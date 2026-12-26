@@ -25,7 +25,7 @@ def check_manifest_and_csp() -> None:
     manifest = json.loads((PLUGIN / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["name"] == "media-browser"
     assert manifest["requires"]["cockpit"] == "180"
-    assert manifest["version"] == "2.3.0", manifest["version"]
+    assert manifest["version"] == "2.3.1", manifest["version"]
     csp = manifest["content-security-policy"]
     assert "unsafe-inline" not in csp, f"unsafe-inline in CSP: {csp}"
     for directive in (

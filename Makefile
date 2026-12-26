@@ -1,6 +1,6 @@
 .PHONY: install install-system uninstall uninstall-system test packages
 
-VERSION ?= 2.3.0
+VERSION ?= 2.3.1
 
 install:
 	./install.sh --user
