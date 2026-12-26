@@ -2,7 +2,7 @@
 
 # Cockpit Media Browser
 
-**A standalone, zero-CDN media previewer, full file manager, and 50 MiB streaming code editor for [Cockpit](https://cockpit-project.org/).**
+**A standalone, zero-CDN media previewer, full file manager, and 50 MiB streaming code editor for [Cockpit](https://cockpit-project.org/) — built by [Dim Works](https://www.dimworks.org) ([www.dimworks.org](https://www.dimworks.org)).**
 
 [![CI](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml/badge.svg)](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/leuyim/cockpit-media-browser?include_prereleases&sort=semver)](https://github.com/leuyim/cockpit-media-browser/releases)
@@ -169,4 +169,4 @@ make packages          # Build .tar.gz, .deb, .rpm (if rpmbuild installed), and 
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE) — Built by **[Dim Works](https://www.dimworks.org)** ([www.dimworks.org](https://www.dimworks.org)).

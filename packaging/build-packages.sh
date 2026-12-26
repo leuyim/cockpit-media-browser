@@ -55,7 +55,7 @@ Priority: optional
 Architecture: all
 Depends: cockpit, python3 (>= 3.8)
 Recommends: ffmpeg
-Maintainer: leuyim <leuyim@users.noreply.github.com>
+Maintainer: Dim Works <leuyim@users.noreply.github.com>
 Homepage: https://github.com/leuyim/cockpit-media-browser
 Description: Standalone media browser, file manager, and smart editor for Cockpit
  Zero-CDN, zero-dependency Cockpit plugin with image/video/audio/PDF previews,

@@ -9,7 +9,7 @@
 
 ## Reporting a Vulnerability
 
-Please report security issues privately via **GitHub Security Advisories** (`Security → Report a vulnerability`) rather than opening a public issue. We aim to acknowledge reports within 48 hours.
+Please report security issues privately via **GitHub Security Advisories** (`Security → Report a vulnerability`) or privately via https://www.dimworks.org rather than opening a public issue. We aim to acknowledge reports within 48 hours.
 
 ## OWASP Top 10 (2021) Controls
 
