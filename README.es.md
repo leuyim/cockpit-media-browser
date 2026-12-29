@@ -2,7 +2,7 @@
 
 # Cockpit Media Browser
 
-**Explorador multimedia, administrador de archivos completo y editor de código streaming (hasta 50 MiB) para [Cockpit](https://cockpit-project.org/), sin CDN ni dependencias — desarrollado por [Dim Works](https://www.dimworks.org) ([www.dimworks.org](https://www.dimworks.org)).**
+**Explorador multimedia, administrador de archivos completo y editor de código streaming (hasta 50 MiB) para [Cockpit](https://cockpit-project.org/), sin CDN ni dependencias — desarrollado por [Dim Works](https://www.dimworks.org).**
 
 [![CI](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml/badge.svg)](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/leuyim/cockpit-media-browser?include_prereleases&sort=semver)](https://github.com/leuyim/cockpit-media-browser/releases)

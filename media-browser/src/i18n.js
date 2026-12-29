@@ -12,9 +12,9 @@ const LOCALE_MAP = {
 };
 
 const EN = {
-  app_title: "Media Browser",
+  app_title: "Media Browser — Developed by Dim Works",
   brand_title: "Media",
-  brand_subtitle: "Explorer v2.3",
+  brand_subtitle: "Explorer v2.3.2",
   sidebar_aria: "Quick access, bookmarks, and filters",
   quick_access: "Quick access",
   my_bookmarks: "My Bookmarks",
@@ -32,6 +32,7 @@ const EN = {
   lang_auto: "Auto (system)",
   lang_label: "Language",
   toggle_theme: "Toggle theme",
+  developed_by: "Developed by Dim Works",
   drop_title: "Drop files or folders here",
   drop_sub: "They will be uploaded to the current folder",
   up_title: "Parent folder",
@@ -279,9 +280,9 @@ const EN = {
 };
 
 const ES = {
-  app_title: "Explorador Multimedia",
+  app_title: "Explorador Multimedia — Desarrollado por Dim Works",
   brand_title: "Multimedia",
-  brand_subtitle: "Explorador v2.3",
+  brand_subtitle: "Explorador v2.3.2",
   sidebar_aria: "Accesos rápidos, marcadores y filtros",
   quick_access: "Accesos rápidos",
   my_bookmarks: "Mis Marcadores",
@@ -299,6 +300,7 @@ const ES = {
   lang_auto: "Auto (sistema)",
   lang_label: "Idioma",
   toggle_theme: "Cambiar tema",
+  developed_by: "Desarrollado por Dim Works",
   drop_title: "Suelta archivos o carpetas aquí",
   drop_sub: "Se subirán a la carpeta actual",
   up_title: "Carpeta superior",
@@ -547,9 +549,9 @@ const ES = {
 
 const PT = {
   ...EN,
-  app_title: "Explorador de Mídia",
+  app_title: "Explorador de Mídia — Desenvolvido por Dim Works",
   brand_title: "Mídia",
-  brand_subtitle: "Explorador v2.3",
+  brand_subtitle: "Explorador v2.3.2",
   quick_access: "Acesso rápido",
   my_bookmarks: "Meus Favoritos",
   filter_by_type: "Filtrar por tipo",
@@ -564,6 +566,7 @@ const PT = {
   lang_auto: "Auto (sistema)",
   lang_label: "Idioma",
   toggle_theme: "Alternar tema",
+  developed_by: "Desenvolvido por Dim Works",
   drop_title: "Solte arquivos ou pastas aqui",
   drop_sub: "Eles serão enviados para a pasta atual",
   new_folder: "+ Pasta",
@@ -618,9 +621,9 @@ const PT = {
 
 const FR = {
   ...EN,
-  app_title: "Explorateur Multimédia",
+  app_title: "Explorateur Multimédia — Développé par Dim Works",
   brand_title: "Médias",
-  brand_subtitle: "Explorateur v2.3",
+  brand_subtitle: "Explorateur v2.3.2",
   quick_access: "Accès rapide",
   my_bookmarks: "Mes Favoris",
   filter_by_type: "Filtrer par type",
@@ -635,6 +638,7 @@ const FR = {
   lang_auto: "Auto (système)",
   lang_label: "Langue",
   toggle_theme: "Changer de thème",
+  developed_by: "Développé par Dim Works",
   drop_title: "Déposez des fichiers ou dossiers ici",
   drop_sub: "Ils seront envoyés dans le dossier actuel",
   new_folder: "+ Dossier",
@@ -689,9 +693,9 @@ const FR = {
 
 const DE = {
   ...EN,
-  app_title: "Medien-Explorer",
+  app_title: "Medien-Explorer — Entwickelt von Dim Works",
   brand_title: "Medien",
-  brand_subtitle: "Explorer v2.3",
+  brand_subtitle: "Explorer v2.3.2",
   quick_access: "Schnellzugriff",
   my_bookmarks: "Lesezeichen",
   filter_by_type: "Nach Typ filtern",
@@ -706,6 +710,7 @@ const DE = {
   lang_auto: "Auto (System)",
   lang_label: "Sprache",
   toggle_theme: "Design wechseln",
+  developed_by: "Entwickelt von Dim Works",
   drop_title: "Dateien oder Ordner hier ablegen",
   drop_sub: "Werden in den aktuellen Ordner hochgeladen",
   new_folder: "+ Ordner",
@@ -760,9 +765,9 @@ const DE = {
 
 const ZH = {
   ...EN,
-  app_title: "媒体浏览器",
+  app_title: "媒体浏览器 — 由 Dim Works 开发",
   brand_title: "媒体",
-  brand_subtitle: "浏览器 v2.3",
+  brand_subtitle: "浏览器 v2.3.2",
   quick_access: "快速访问",
   my_bookmarks: "我的书签",
   filter_by_type: "按类型筛选",
@@ -777,6 +782,7 @@ const ZH = {
   lang_auto: "自动（系统）",
   lang_label: "语言",
   toggle_theme: "切换主题",
+  developed_by: "由 Dim Works 开发",
   drop_title: "拖放文件或文件夹到此处",
   drop_sub: "将上传到当前目录",
   new_folder: "+ 新建文件夹",

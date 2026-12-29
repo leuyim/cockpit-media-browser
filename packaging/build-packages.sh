@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-VERSION="${1:-2.3.1}"
+VERSION="${1:-2.3.2}"
 VERSION="${VERSION#v}"
 case "$VERSION" in
   ""|*[!0-9A-Za-z._+-]*)
@@ -53,14 +53,13 @@ Version: ${VERSION}
 Section: web
 Priority: optional
 Architecture: all
-Depends: cockpit, python3 (>= 3.8)
-Recommends: ffmpeg
-Maintainer: Dim Works <leuyim@users.noreply.github.com>
-Homepage: https://github.com/leuyim/cockpit-media-browser
+Depends: cockpit, python3 (>= 3.8), ffmpeg
+Maintainer: Dim Works <https://www.dimworks.org>
+Homepage: https://leuyim.github.io/cockpit-media-browser/
 Description: Standalone media browser, file manager, and smart editor for Cockpit
- Zero-CDN, zero-dependency Cockpit plugin with image/video/audio/PDF previews,
- 50 MiB streaming code editor, recoverable Trash, 6 languages, and OWASP Top 10
- hardening.
+ Zero-CDN, zero-dependency Cockpit plugin developed by Dim Works with
+ image/video/audio/PDF previews, bundled ffmpeg thumbnails, 50 MiB streaming
+ code editor, recoverable Trash, 6 languages, and OWASP Top 10 hardening.
 EOF
   cp "$REPO_ROOT/media-browser/manifest.json" "$STAGE_DEB/usr/share/cockpit/media-browser/"
   cp "$REPO_ROOT/media-browser/index.html" "$STAGE_DEB/usr/share/cockpit/media-browser/"

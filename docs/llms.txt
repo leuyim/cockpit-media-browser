@@ -1,6 +1,6 @@
 # Cockpit Media Browser
 
-> Standalone zero-CDN media browser, file manager, and 50 MiB streaming code editor for Linux Cockpit (Cockpit 180–362+, Python 3.8+, 6 languages, OWASP Top 10 hardened, MIT License), built by [Dim Works](https://www.dimworks.org).
+> Standalone zero-CDN media browser, file manager, and 50 MiB streaming code editor for Linux Cockpit (`v2.3.2`, Cockpit 180–362+, Python 3.8+, 6 languages, OWASP Top 10 hardened, MIT License) — **Developed by [Dim Works](https://www.dimworks.org)**.
 
 ## Key Features
 - **Zero-CDN & Standalone:** No external CDN requests, no dependency on `cockpit-files`, and no Node.js runtime required (ideal for private/air-gapped Linux servers).
@@ -18,7 +18,7 @@ cd cockpit-media-browser
 
 ## Links
 - [GitHub Repository](https://github.com/leuyim/cockpit-media-browser)
-- [Latest Release (v2.3.1)](https://github.com/leuyim/cockpit-media-browser/releases/latest)
+- [Latest Release (v2.3.2)](https://github.com/leuyim/cockpit-media-browser/releases/latest)
 - [Project Landing Page](https://leuyim.github.io/cockpit-media-browser/)
 - [Dim Works Open Source Hub](https://leuyim.github.io/)
 - [Dim Works Website](https://www.dimworks.org)

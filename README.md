@@ -2,7 +2,7 @@
 
 # Cockpit Media Browser
 
-**A standalone, zero-CDN media previewer, full file manager, and 50 MiB streaming code editor for [Cockpit](https://cockpit-project.org/) — built by [Dim Works](https://www.dimworks.org) ([www.dimworks.org](https://www.dimworks.org)).**
+**A standalone, zero-CDN media previewer, full file manager, and 50 MiB streaming code editor for [Cockpit](https://cockpit-project.org/) — Developed by [Dim Works](https://www.dimworks.org).**
 
 [![CI](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml/badge.svg)](https://github.com/leuyim/cockpit-media-browser/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/leuyim/cockpit-media-browser?include_prereleases&sort=semver)](https://github.com/leuyim/cockpit-media-browser/releases)
@@ -110,7 +110,7 @@ sudo ./install.sh --uninstall --system
 
 - **Cockpit**: `180` through `362+` (RHEL 8/9, Rocky/AlmaLinux, Debian 11+, Ubuntu 20.04/22.04/24.04+, Fedora, openSUSE, Arch, Alpine).
 - **Required**: `cockpit`, `python3 >= 3.8` (standard library only).
-- **Optional**: `ffmpeg` & `ffprobe` (for video/heavy-image thumbnails and media metadata). Without `ffmpeg`, the plugin gracefully displays images directly in the browser.
+- **Media thumbnails**: `ffmpeg` & `ffprobe` are bundled automatically as a hard dependency in `.deb` (`Depends: cockpit, python3, ffmpeg`) and best-effort auto-installed by `./install.sh` (kept as `Recommends: ffmpeg` in `.rpm` for stock AlmaLinux/Rocky/RHEL compatibility).
 
 ---
 

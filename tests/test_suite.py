@@ -25,7 +25,7 @@ def check_manifest_and_csp() -> None:
     manifest = json.loads((PLUGIN / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["name"] == "media-browser"
     assert manifest["requires"]["cockpit"] == "180"
-    assert manifest["version"] == "2.3.1", manifest["version"]
+    assert manifest["version"] == "2.3.2", manifest["version"]
     csp = manifest["content-security-policy"]
     assert "unsafe-inline" not in csp, f"unsafe-inline in CSP: {csp}"
     for directive in (
@@ -43,9 +43,13 @@ def check_manifest_and_csp() -> None:
     assert not re.search(r"\son[a-z]+=", html, re.I), "Inline event handler found in index.html"
     assert not re.search(r"\sstyle=", html, re.I), "Inline style found in index.html"
 
+    assert 'id="brand-credit"' in html and 'rel="noopener noreferrer"' in html and "Developed by Dim Works" in html
+
     for rel in ("index.html", "index.css", "src/app.js", "src/editor.js", "src/i18n.js"):
         text = (PLUGIN / rel).read_text(encoding="utf-8")
         cleaned = text.replace("http://www.w3.org/2000/svg", "")
+        if rel == "index.html":
+            cleaned = cleaned.replace('<a id="brand-credit" class="brand-credit" href="https://www.dimworks.org"', '<a id="brand-credit" class="brand-credit" href=""')
         assert not re.search(r"https?://", cleaned), f"External URL found in {rel}"
         if rel.endswith(".js"):
             assert not re.search(r"window\.(confirm|alert|prompt)\s*\(", text), f"Native modal call in {rel}"

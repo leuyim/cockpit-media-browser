@@ -1,4 +1,4 @@
-%{!?pkg_version: %define pkg_version 2.3.1}
+%{!?pkg_version: %define pkg_version 2.3.2}
 
 Name:           cockpit-media-browser
 Version:        %{pkg_version}
@@ -14,9 +14,9 @@ Requires:       python3 >= 3.8
 Recommends:     ffmpeg
 
 %description
-Zero-CDN, zero-dependency Cockpit plugin with image/video/audio/PDF previews,
-50 MiB streaming code editor, recoverable Trash, 6 languages, and OWASP Top 10
-hardening.
+Zero-CDN, zero-dependency Cockpit plugin developed by Dim Works with
+image/video/audio/PDF previews, 50 MiB streaming code editor, recoverable
+Trash, 6 languages, and OWASP Top 10 hardening.
 
 %prep
 %setup -q -n cockpit-media-browser-%{version}
