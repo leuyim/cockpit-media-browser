@@ -72,6 +72,8 @@ html, body {
   display: grid;
   grid-template-columns: 242px 1fr;
   height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -83,15 +85,34 @@ html, body {
   flex-direction: column;
   padding: 12px 10px;
   gap: 14px;
+  min-height: 0;
   overflow-y: auto;
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
   padding: 4px 8px 8px;
   border-bottom: 1px solid var(--border);
+}
+
+.btn.sidebar-close-btn {
+  display: none;
+  margin-left: auto;
+}
+
+.btn.sidebar-toggle-btn {
+  display: none;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  background: rgba(5, 8, 12, 0.58);
+  backdrop-filter: blur(2px);
 }
 
 .brand-mark {
@@ -215,6 +236,7 @@ html, body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -480,7 +502,10 @@ html, body {
 /* Content area */
 .content-area {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 14px;
 }
 
@@ -1007,10 +1032,54 @@ html, body {
 }
 
 @media (max-width: 860px) {
-  .app-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .sidebar { border-right: 0; border-bottom: 1px solid var(--border); max-height: 190px; }
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+  .btn.sidebar-toggle-btn,
+  .btn.sidebar-close-btn {
+    display: inline-flex;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(280px, 84vw);
+    max-height: none;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 950;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    box-shadow: none;
+  }
+  .sidebar.is-open {
+    transform: translateX(0);
+    box-shadow: var(--shadow);
+  }
+  .topbar {
+    padding: 7px 10px;
+    gap: 5px;
+  }
   .list-row { grid-template-columns: 24px 40px 1fr 74px; }
   .list-col-hide-sm { display: none; }
   .lb-stage { padding: 10px; }
   .lb-nav { width: 32px; height: 46px; font-size: 22px; }
+}
+
+@media (max-height: 580px) {
+  .topbar {
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .main-pane {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .content-area {
+    flex: 1 0 auto;
+    overflow-y: visible;
+    min-height: 280px;
+  }
 }

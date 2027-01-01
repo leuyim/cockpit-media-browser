@@ -10,13 +10,14 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <aside class="sidebar" data-i18n-aria="sidebar_aria" aria-label="Quick access, bookmarks, and filters">
+    <aside id="sidebar" class="sidebar" data-i18n-aria="sidebar_aria" aria-label="Quick access, bookmarks, and filters">
       <div class="sidebar-brand">
         <span class="brand-mark" aria-hidden="true">▣</span>
         <div>
           <div class="brand-title" data-i18n="brand_title">Media</div>
-          <div class="brand-subtitle" data-i18n="brand_subtitle">Explorer v2.3.2</div>
+          <div class="brand-subtitle" data-i18n="brand_subtitle">Explorer v2.3.3</div>
         </div>
+        <button type="button" id="btn-sidebar-close" class="btn btn-icon btn-subtle sidebar-close-btn" data-i18n-title="close" data-i18n-aria="close" title="Close" aria-label="Close">✕</button>
       </div>
 
       <section class="sidebar-section">
@@ -85,6 +86,7 @@
         <a id="brand-credit" class="brand-credit" href="https://www.dimworks.org" target="_blank" rel="noopener noreferrer" data-i18n="developed_by">Developed by Dim Works</a>
       </section>
     </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
     <main id="drop-zone" class="main-pane">
       <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
@@ -98,6 +100,7 @@
       <header class="topbar">
         <div class="topbar-row">
           <div class="nav-actions">
+            <button type="button" id="btn-sidebar-toggle" class="btn btn-icon sidebar-toggle-btn" data-i18n-title="sidebar_toggle_title" data-i18n-aria="sidebar_toggle_title" title="Toggle sidebar" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false">☰</button>
             <button type="button" id="btn-up" class="btn btn-icon" data-i18n-title="up_title" data-i18n-aria="up_title" title="Parent folder" aria-label="Parent folder">↑</button>
             <button type="button" id="btn-refresh" class="btn btn-icon" data-i18n-title="refresh_title" data-i18n-aria="refresh_title" title="Reload" aria-label="Reload">↻</button>
           </div>

@@ -2292,9 +2292,46 @@ async function copyText(text) {
   }
 }
 
+function isCompactViewport() {
+  return window.innerWidth <= 860;
+}
+
+function openSidebar() {
+  if (!els.sidebar) return;
+  els.sidebar.classList.add("is-open");
+  if (els.sidebarBackdrop) els.sidebarBackdrop.classList.remove("hidden");
+  if (els.btnSidebarToggle) els.btnSidebarToggle.setAttribute("aria-expanded", "true");
+}
+
+function closeSidebar() {
+  if (!els.sidebar) return;
+  els.sidebar.classList.remove("is-open");
+  if (els.sidebarBackdrop) els.sidebarBackdrop.classList.add("hidden");
+  if (els.btnSidebarToggle) els.btnSidebarToggle.setAttribute("aria-expanded", "false");
+}
+
+function toggleSidebar() {
+  if (!els.sidebar) return;
+  if (els.sidebar.classList.contains("is-open")) closeSidebar();
+  else openSidebar();
+}
+
 function bindEvents() {
   document.addEventListener("click", () => closeContextMenu());
-  window.addEventListener("resize", () => closeContextMenu());
+  window.addEventListener("resize", () => {
+    closeContextMenu();
+    if (!isCompactViewport()) closeSidebar();
+  });
+
+  if (els.btnSidebarToggle) els.btnSidebarToggle.addEventListener("click", toggleSidebar);
+  if (els.btnSidebarClose) els.btnSidebarClose.addEventListener("click", closeSidebar);
+  if (els.sidebarBackdrop) els.sidebarBackdrop.addEventListener("click", closeSidebar);
+  if (els.sidebar) {
+    els.sidebar.addEventListener("click", (ev) => {
+      if (!isCompactViewport()) return;
+      if (ev.target.closest(".nav-item")) closeSidebar();
+    });
+  }
 
   els.btnUp.addEventListener("click", () => {
     if (state.trashMode) loadDirectory(state.currentDir);
@@ -2574,6 +2611,10 @@ function bindEvents() {
         closeLightbox(false);
         return;
       }
+      if (els.sidebar?.classList.contains("is-open")) {
+        closeSidebar();
+        return;
+      }
       if (state.selected.size > 0) {
         clearSelection();
       }
@@ -2626,6 +2667,10 @@ function bindEvents() {
 }
 
 function cacheElements() {
+  els.sidebar = $("sidebar");
+  els.sidebarBackdrop = $("sidebar-backdrop");
+  els.btnSidebarToggle = $("btn-sidebar-toggle");
+  els.btnSidebarClose = $("btn-sidebar-close");
   els.bookmarks = $("bookmarks-list");
   els.userBookmarks = $("user-bookmarks-list");
   els.btnPinCurrentSide = $("btn-pin-current-side");
