@@ -784,6 +784,9 @@ html, body {
   position: fixed;
   z-index: 1100;
   min-width: 210px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -984,6 +987,7 @@ html, body {
 .modal-backdrop { position: absolute; inset: 0; background: rgba(5, 8, 12, 0.72); backdrop-filter: blur(2px); }
 .modal-card {
   position: relative; z-index: 1; width: min(440px, 92vw);
+  max-height: 90dvh; overflow-y: auto;
   background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
   padding: 18px 20px; box-shadow: var(--shadow);
   display: flex; flex-direction: column; gap: 12px;
@@ -1035,6 +1039,8 @@ html, body {
   .app-shell {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
+    height: 100vh;
+    height: var(--vvh, 100dvh);
   }
   .btn.sidebar-toggle-btn,
   .btn.sidebar-close-btn {
@@ -1046,7 +1052,7 @@ html, body {
     width: min(280px, 84vw);
     max-height: none;
     height: 100vh;
-    height: 100dvh;
+    height: var(--vvh, 100dvh);
     z-index: 950;
     border-right: 1px solid var(--border);
     border-bottom: 0;
@@ -1062,10 +1068,123 @@ html, body {
     padding: 7px 10px;
     gap: 5px;
   }
-  .list-row { grid-template-columns: 24px 40px 1fr 74px; }
+  .list-row,
+  .list-row.trash-row { grid-template-columns: 24px 40px 1fr 74px; }
   .list-col-hide-sm { display: none; }
   .lb-stage { padding: 10px; }
   .lb-nav { width: 32px; height: 46px; font-size: 22px; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .card .item-check {
+    opacity: 0.92;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+  }
+  .hl-dot-badge { right: 38px; }
+  .ctx-item {
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .actions-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 1px;
+  }
+  .actions-row::-webkit-scrollbar { display: none; }
+  .actions-row > * { flex: 0 0 auto; }
+  .toolbar-row { gap: 6px; }
+  .search-wrap { flex: 1 1 100%; max-width: none; }
+  .toolbar-controls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toolbar-controls::-webkit-scrollbar { display: none; }
+  .content-area { padding: 10px; }
+  .entries-grid.size-sm { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .entries-grid.size-md { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 10px; }
+  .entries-grid.size-lg { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .selection-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 10px;
+  }
+  .selection-bar::-webkit-scrollbar { display: none; }
+  .selection-bar > *,
+  .sel-group { flex: 0 0 auto; flex-wrap: nowrap; }
+  .color-dot { width: 20px; height: 20px; }
+  .lb-shell {
+    width: 100vw;
+    height: 100vh;
+    height: var(--vvh, 100dvh);
+    border-radius: 0;
+    border: 0;
+  }
+  .lb-header { padding: 8px 10px; gap: 6px; }
+  .lb-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lb-actions::-webkit-scrollbar { display: none; }
+  .lb-actions > *,
+  .lb-inline-controls { flex: 0 0 auto; }
+  .lb-audio-wrap { min-width: 0; width: 100%; padding: 18px; }
+  .lb-footer { padding: 6px 10px; }
+  .se-toolbar,
+  .se-findbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 8px;
+  }
+  .se-toolbar::-webkit-scrollbar,
+  .se-findbar::-webkit-scrollbar { display: none; }
+  .se-toolbar > *,
+  .se-findbar > * { flex: 0 0 auto; }
+  .se-gutter {
+    min-width: 34px;
+    padding: 10px 6px 44px 4px;
+    font-size: 12px;
+  }
+  .se-highlight,
+  .se-textarea {
+    padding: 10px 10px 44px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-card { width: min(440px, 95vw); padding: 14px 16px; }
+  .chmod-grid {
+    grid-template-columns: 1fr repeat(3, minmax(46px, 58px));
+    gap: 6px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .upload-panel {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+  }
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    text-align: center;
+  }
 }
 
 @media (max-height: 580px) {

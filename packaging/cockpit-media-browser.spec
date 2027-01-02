@@ -1,4 +1,4 @@
-%{!?pkg_version: %define pkg_version 2.3.3}
+%{!?pkg_version: %define pkg_version 2.3.4}
 
 Name:           cockpit-media-browser
 Version:        %{pkg_version}

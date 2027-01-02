@@ -854,7 +854,9 @@ function renderEntries() {
       }
 
       card.append(thumb, body);
+      attachLongPress(card, idx, entry);
       card.addEventListener("click", (ev) => {
+        if (Date.now() - Number(card.dataset.longPressAt || 0) < 700) return;
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey) {
           toggleSelectAt(idx, entry, { ctrl: ev.ctrlKey || ev.metaKey, shift: ev.shiftKey });
           return;
@@ -984,7 +986,9 @@ function renderEntries() {
         row.append(chk, thumb, nameWrap, typeEl, sizeEl, modeEl, dateEl);
       }
 
+      attachLongPress(row, idx, entry);
       row.addEventListener("click", (ev) => {
+        if (Date.now() - Number(row.dataset.longPressAt || 0) < 700) return;
         if (state.trashMode || ev.ctrlKey || ev.metaKey || ev.shiftKey) {
           toggleSelectAt(idx, entry, { ctrl: state.trashMode || ev.ctrlKey || ev.metaKey, shift: ev.shiftKey });
           chk.textContent = state.selected.has(key) ? "✓" : "";
@@ -1155,6 +1159,44 @@ function addCtxBtn(label, onClick, isDanger = false) {
   els.contextMenu.appendChild(b);
 }
 
+let lastLongPressAt = 0;
+
+function attachLongPress(el, idx, entry) {
+  let timer = null;
+  let startX = 0;
+  let startY = 0;
+  const clear = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  el.addEventListener("touchstart", (ev) => {
+    if (ev.touches.length !== 1) {
+      clear();
+      return;
+    }
+    const touch = ev.touches[0];
+    startX = touch.clientX;
+    startY = touch.clientY;
+    clear();
+    timer = setTimeout(() => {
+      timer = null;
+      const now = Date.now();
+      lastLongPressAt = now;
+      el.dataset.longPressAt = String(now);
+      openContextMenu({ preventDefault() {}, stopPropagation() {}, clientX: startX, clientY: startY }, idx, entry);
+    }, 480);
+  }, { passive: true });
+  el.addEventListener("touchmove", (ev) => {
+    if (timer === null || !ev.touches.length) return;
+    const touch = ev.touches[0];
+    if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10) clear();
+  }, { passive: true });
+  el.addEventListener("touchend", clear, { passive: true });
+  el.addEventListener("touchcancel", clear, { passive: true });
+}
+
 function openContextMenu(ev, idx, entry) {
   ev.preventDefault();
   ev.stopPropagation();
@@ -1226,7 +1268,7 @@ function openContextMenu(ev, idx, entry) {
   }
 
   els.contextMenu.classList.remove("hidden");
-  const mw = 220;
+  const mw = els.contextMenu.offsetWidth || 220;
   const mh = els.contextMenu.offsetHeight || 260;
   const x = Math.min(window.innerWidth - mw - 10, ev.clientX);
   const y = Math.min(window.innerHeight - mh - 10, ev.clientY);
@@ -2317,9 +2359,25 @@ function toggleSidebar() {
 }
 
 function bindEvents() {
-  document.addEventListener("click", () => closeContextMenu());
+  document.addEventListener("click", (ev) => {
+    if (Date.now() - lastLongPressAt < 700) return;
+    if (els.contextMenu && els.contextMenu.contains(ev.target)) return;
+    closeContextMenu();
+  });
+  const syncViewportHeight = () => {
+    if (window.visualViewport && window.visualViewport.height > 120) {
+      document.documentElement.style.setProperty("--vvh", `${Math.round(window.visualViewport.height)}px`);
+    } else {
+      document.documentElement.style.removeProperty("--vvh");
+    }
+  };
+  syncViewportHeight();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncViewportHeight);
+  }
   window.addEventListener("resize", () => {
     closeContextMenu();
+    syncViewportHeight();
     if (!isCompactViewport()) closeSidebar();
   });
 
